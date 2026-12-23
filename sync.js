@@ -6,13 +6,15 @@ const Sync = (() => {
   const CHUNK = 7000; // Browser-Grenze: 8192 Byte je Eintrag
   const encoder = new TextEncoder();
 
+  const plain = (note) => (note.html ? Format.toText(note.text) : note.text);
+
   // Reitername: selbst vergeben, sonst die erste Zeile.
   function title(note) {
-    const first = note.text.split("\n").find((line) => line.trim()) ?? "";
+    const first = plain(note).split("\n").find((line) => line.trim()) ?? "";
     return note.name || first.replace(/^[#\s]+/, "").slice(0, 30) || "Neue Notiz";
   }
 
-  const empty = (note) => !note.name && !note.text.trim();
+  const empty = (note) => !note.name && !plain(note).trim();
 
   // Führt zwei Stände zusammen, "a" ist der eigene. Nichts geht still verloren:
   // Wurde dieselbe Notiz unabhängig geändert, bleibt die ältere als Kopie.
@@ -84,6 +86,7 @@ const Sync = (() => {
       const chunks = split(note.text);
       const { id, name, updated, rev, revs } = note;
       items[`n.${id}`] = { name, updated, rev, revs, parts: chunks.length, length: note.text.length };
+      if (note.html) items[`n.${id}`].html = true;
       chunks.forEach((chunk, i) => (items[`c.${id}.${i}`] = chunk));
     }
     const recent = Object.entries(deleted).sort((x, y) => y[1] - x[1]).slice(0, 100);
@@ -105,10 +108,10 @@ const Sync = (() => {
         continue;
       }
       const { name, updated, rev, revs } = meta;
-      notes.push({ id, name, text, updated, rev, revs, dirty: false });
+      notes.push({ id, name, text, updated, rev, revs, dirty: false, ...(meta.html && { html: true }) });
     }
     return { notes, deleted: items.deleted ?? {}, incomplete };
   }
 
-  return { title, merge, pack, unpack };
+  return { title, plain, merge, pack, unpack };
 })();

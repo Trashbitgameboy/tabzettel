@@ -1,0 +1,109 @@
+"use strict";
+
+// Formatierter Text wird als schlichtes HTML mit wenigen erlaubten Elementen gespeichert.
+const Format = (() => {
+  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI"]);
+  const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "TEMPLATE"]);
+
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Entfernt alles außer den erlaubten Elementen und Kennzeichen für Checklisten.
+  function clean(html) {
+    const body = new DOMParser().parseFromString(html, "text/html").body;
+    (function walk(parent) {
+      for (const node of [...parent.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE) continue;
+        if (node.nodeType !== Node.ELEMENT_NODE || DROP.has(node.tagName)) {
+          node.remove();
+          continue;
+        }
+        walk(node);
+        if (!ALLOWED.has(node.tagName)) {
+          node.replaceWith(...node.childNodes);
+          continue;
+        }
+        for (const { name } of [...node.attributes]) {
+          const keep = (node.tagName === "UL" && name === "class" && node.className === "tasks")
+            || (node.tagName === "LI" && name === "data-done");
+          if (!keep) node.removeAttribute(name);
+        }
+      }
+    })(body);
+    return body.innerHTML === "<br>" ? "" : body.innerHTML;
+  }
+
+  const fromPlain = (text) => text === "" ? ""
+    : text.split(/\r?\n/).map((line) => `<div>${escape(line) || "<br>"}</div>`).join("");
+
+  // Für Reiternamen: nur der Text, eine Zeile pro Block
+  function toText(html) {
+    const lines = html.replace(/<(br|\/div|\/p|\/h\d|\/li|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
+    return new DOMParser().parseFromString(lines, "text/html").body.textContent.replace(/\u00a0/g, " ");
+  }
+
+  const inline = (text) => escape(text)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/~~(.+?)~~/g, "<s>$1</s>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+
+  function fromMarkdown(markdown) {
+    let html = "";
+    let list = "";
+    const open = (tag) => {
+      if (list === tag) return;
+      if (list) html += `</${list.split(" ")[0]}>`;
+      if (tag) html += `<${tag}>`;
+      list = tag;
+    };
+    for (const line of markdown.replace(/\r/g, "").split("\n")) {
+      let m;
+      if ((m = line.match(/^\s*(?:[-*] )?\[([ xX]?)\] (.*)$/))) {
+        open('ul class="tasks"');
+        html += `<li${m[1].trim() ? ' data-done=""' : ""}>${inline(m[2])}</li>`;
+      } else if ((m = line.match(/^\s*[-*] (.*)$/))) {
+        open("ul");
+        html += `<li>${inline(m[1])}</li>`;
+      } else if ((m = line.match(/^\s*\d+\. (.*)$/))) {
+        open("ol");
+        html += `<li>${inline(m[1])}</li>`;
+      } else {
+        open("");
+        if ((m = line.match(/^(#{1,3}) (.*)$/))) html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
+        else html += `<div>${inline(line) || "<br>"}</div>`;
+      }
+    }
+    open("");
+    return html;
+  }
+
+  function toMarkdown(html) {
+    const body = new DOMParser().parseFromString(clean(html), "text/html").body;
+    const marks = { B: "**", STRONG: "**", I: "*", EM: "*", S: "~~", STRIKE: "~~" };
+    const convert = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/\u00a0/g, " ");
+      const tag = node.tagName;
+      if (tag === "BR") return node.nextSibling ? "\n" : "";
+      const inner = [...node.childNodes].map(convert).join("");
+      if (marks[tag]) return inner ? marks[tag] + inner + marks[tag] : "";
+      if (/^H[1-3]$/.test(tag)) return `\n${"#".repeat(tag[1])} ${inner}\n`;
+      if (tag === "LI") {
+        const parent = node.parentElement;
+        const bullet = parent.tagName === "OL" ? `${[...parent.children].indexOf(node) + 1}. `
+          : parent.className === "tasks" ? `- [${node.hasAttribute("data-done") ? "x" : " "}] ` : "- ";
+        return `\n${bullet}${inner}`;
+      }
+      if (tag === "UL" || tag === "OL") return `${inner}\n`;
+      if (tag === "DIV" || tag === "P") return `\n${inner}\n`;
+      return inner;
+    };
+    // Zwei Blöcke hintereinander ergeben nur einen Zeilenumbruch.
+    let out = "";
+    for (const node of body.childNodes) {
+      const part = convert(node);
+      out += out.endsWith("\n") && part.startsWith("\n") ? part.slice(1) : part;
+    }
+    return out.replace(/^\n/, "").replace(/\n$/, "");
+  }
+
+  return { clean, fromPlain, fromMarkdown, toMarkdown, toText };
+})();

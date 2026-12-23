@@ -15,8 +15,11 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.3.0)
+## Funktionen (0.4.0)
 
+- Werkzeugleiste: Fett, Kursiv, Unterstrichen, Durchgestrichen, Überschriften, Listen, Checklisten
+- Kürzel am Zeilenanfang: `# `, `## `, `### `, `- `, `1. `, `[] `
+- Export und Import als Markdown
 - Automatisches Speichern bei jeder Eingabe, lokal im Browser
 - Abgleich über den Browser-Sync (`chrome.storage.sync`), höchstens rund 100 KB
 - Gleichzeitig geänderte Notizen bleiben beide erhalten (Reiter „(Konflikt)“)

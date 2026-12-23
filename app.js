@@ -53,9 +53,38 @@ let activeId = null;
 const editors = new Map(); // je Notiz ein Textfeld, damit Strg+Z pro Notiz funktioniert
 const title = Sync.title;
 
+// Gespeicherter Inhalt als HTML; Notizen aus früheren Versionen sind reiner Text.
+const content = (note) => (note.html ? Format.clean(note.text) : Format.fromPlain(note.text));
+
+function show(editor, note) {
+  editor.innerHTML = content(note);
+  editor.classList.toggle("empty", !editor.innerHTML);
+}
+
+// Schreibmarke als Zeichenposition merken und wiederherstellen
+function caretOf(editor) {
+  const selection = getSelection();
+  if (!editor.contains(selection.anchorNode)) return null;
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.setEnd(selection.anchorNode, selection.anchorOffset);
+  return range.toString().length;
+}
+
+function placeCaret(editor, position) {
+  if (position === null) return;
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (position <= node.length) return getSelection().collapse(node, position);
+    position -= node.length;
+  }
+  getSelection().collapse(editor, editor.childNodes.length);
+}
+
 const active = () => notes.find((n) => n.id === activeId);
 const newNote = (text = "", name = "") => ({
-  id: crypto.randomUUID(), name, text,
+  id: crypto.randomUUID(), name, text, html: true,
   updated: Date.now(), rev: crypto.randomUUID(), revs: [], dirty: true,
 });
 
@@ -155,10 +184,10 @@ function apply(other) {
     if (!note) {
       editor.remove();
       editors.delete(id);
-    } else if (editor.value !== note.text) {
-      const { selectionStart, selectionEnd } = editor;
-      editor.value = note.text;
-      editor.setSelectionRange(selectionStart, selectionEnd);
+    } else if (Format.clean(editor.innerHTML) !== content(note)) {
+      const caret = caretOf(editor);
+      show(editor, note);
+      placeCaret(editor, caret);
     }
   }
   // Beim Umbenennen die Reiterleiste nicht unter den Fingern neu bauen.
@@ -173,15 +202,22 @@ function apply(other) {
 function editorFor(note) {
   let editor = editors.get(note.id);
   if (!editor) {
-    editor = document.createElement("textarea");
+    editor = document.createElement("div");
+    editor.className = "editor";
+    editor.contentEditable = "true";
+    editor.setAttribute("role", "textbox");
+    editor.setAttribute("aria-multiline", "true");
     editor.setAttribute("aria-label", "Notiz");
-    editor.placeholder = "Einfach losschreiben …";
     editor.spellcheck = false;
-    editor.value = note.text;
+    show(editor, note);
     editor.addEventListener("input", () => {
       const current = notes.find((n) => n.id === note.id);
+      const html = Format.clean(editor.innerHTML);
+      editor.classList.toggle("empty", !html);
+      if (current.html && html === current.text) return;
       touch(current);
-      current.text = editor.value;
+      current.text = html;
+      current.html = true;
       const tab = $("tabs").querySelector(`[data-id="${note.id}"]`);
       if (tab) tab.textContent = title(current);
       save();
@@ -267,7 +303,7 @@ function resetDelete() {
 }
 
 function remove() {
-  if (active().text.trim() && !deleteArmed) {
+  if (Sync.plain(active()).trim() && !deleteArmed) {
     $("delete").textContent = "Wirklich löschen?";
     deleteArmed = setTimeout(resetDelete, 4000);
     return;
@@ -289,10 +325,10 @@ $("delete").addEventListener("click", remove);
 $("copy").addEventListener("click", async () => {
   const editor = editorFor(active());
   try {
-    await navigator.clipboard.writeText(editor.value);
+    await navigator.clipboard.writeText(editor.innerText);
     status("Kopiert");
   } catch {
-    editor.select();
+    getSelection().selectAllChildren(editor);
     status("Markiert – jetzt Strg+C drücken");
   }
 });
@@ -301,14 +337,14 @@ $("copy").addEventListener("click", async () => {
 $("import").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", async () => {
   for (const file of $("file").files) {
-    add(newNote(await file.text(), file.name.replace(/\.(md|txt)$/i, "")));
+    add(newNote(Format.fromMarkdown(await file.text()), file.name.replace(/\.(md|txt)$/i, "")));
   }
   $("file").value = "";
 });
 
 $("export").addEventListener("click", () => {
   const note = active();
-  const url = URL.createObjectURL(new Blob([note.text], { type: "text/markdown" }));
+  const url = URL.createObjectURL(new Blob([Format.toMarkdown(content(note))], { type: "text/markdown" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = `${title(note).replace(/[\\/:*?"<>|]/g, "_")}.md`;
@@ -332,8 +368,8 @@ if (window.self !== window.top) $("export").hidden = true;
   deleted = data.deleted ?? {};
   // Notizen aus Version 0.2 haben noch keine Fassungsangaben.
   notes = stored
-    ? data.notes.map((n) => (n.rev ? n : newNote(n.text, n.name)))
-    : [{ ...newNote(data.oldText ?? ""), placeholder: !data.oldText }];
+    ? data.notes.map((n) => (n.rev ? n : newNote(Format.fromPlain(n.text), n.name)))
+    : [{ ...newNote(Format.fromPlain(data.oldText ?? "")), placeholder: !data.oldText }];
   renderTabs();
   let last = null;
   try { last = localStorage.getItem(ACTIVE_KEY); } catch {}
