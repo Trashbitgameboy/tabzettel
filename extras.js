@@ -397,6 +397,22 @@ const Extras = (() => {
     }
   });
 
+  // Seitenleiste ein- und ausklappen; der Zustand bleibt je Gerät erhalten.
+  const COLLAPSED_KEY = "blatt.collapsed";
+  const toggleSidebar = (collapsed = !document.body.classList.contains("collapsed")) => {
+    document.body.classList.toggle("collapsed", collapsed);
+    try { localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : ""); } catch {}
+  };
+  try { toggleSidebar(!!localStorage.getItem(COLLAPSED_KEY)); } catch {}
+  el("collapse").addEventListener("click", () => toggleSidebar(true));
+  el("expand").addEventListener("click", () => toggleSidebar(false));
+  addEventListener("keydown", (e) => {
+    if (e.altKey && !e.ctrlKey && e.code === "KeyS") {
+      e.preventDefault();
+      toggleSidebar();
+    }
+  });
+
   // Eingebettete Demos dürfen keine Downloads starten.
   if (window.self !== window.top) el("backup").hidden = true;
 

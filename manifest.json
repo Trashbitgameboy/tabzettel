@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Blatt",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtmq7ZUIPY4uE/+MYI+8Qiy1OL4O7xiw8v3bfO0uusBTtPpKbFx+7xs1BwUItMq2Iwgjj9gM3Ydyf4odtmcBo6KUnN2A9VMME29zE5dgccZcfiuQFdp+WERMS5B08kxt2NNqFOAAh2+7WLcrh2JnTbO3nFDnbEVzEVi02iwnh27uAECTlTmZkxJUa3mcieQtvcNPEN9J1i2+STVrX46b0+dgqVIsvk3LAlRQi4Me+p84U4Cn01Ju1/0yuZ7IGWX1z1FqM3E0oYDFsNivL+hq6CcXMuBw2HZMUmdFqUwa8KhAIuq9/CuLftSZAOQL7Kgrf/HXHjp4W8PbCrBdgrDmc9QIDAQAB",
   "description": "Ein schlichtes Blatt Text im neuen Tab.",
   "chrome_url_overrides": { "newtab": "newtab.html" },

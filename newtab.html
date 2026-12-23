@@ -8,11 +8,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <div id="tabbar">
-    <div id="tabs" role="tablist" aria-label="Notizen"></div>
-    <button id="new" type="button" title="Neue Notiz" aria-label="Neue Notiz" disabled>+</button>
+  <aside id="sidebar">
+    <div class="side-head">
+      <strong>Notizen</strong>
+      <button id="collapse" type="button" title="Seitenleiste einklappen (Alt+S)" aria-label="Seitenleiste einklappen">&#171;</button>
     </div>
+    <button id="new" type="button" disabled>+ Neue Notiz</button>
+    <div id="tabs" role="tablist" aria-label="Notizen" aria-orientation="vertical"></div>
+  </aside>
+  <div id="page">
+  <header>
+    <button id="expand" type="button" title="Seitenleiste ausklappen (Alt+S)" aria-label="Seitenleiste ausklappen">&#187;</button>
     <div id="toolbar" role="toolbar" aria-label="Formatierung">
       <button type="button" data-action="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)">↶</button>
       <button type="button" data-action="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen (Strg+Y)">↷</button>
@@ -50,6 +56,7 @@
     <button id="backup" type="button" disabled>Alles sichern</button>
     <input id="file" type="file" multiple accept=".md,.txt,.json,text/plain,text/markdown,application/json" hidden>
   </footer>
+  </div>
   <dialog id="dialog"></dialog>
   <script src="format.js"></script>
   <script src="sync.js"></script>

@@ -15,8 +15,9 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.5.0)
+## Funktionen (0.6.0)
 
+- Notizen in einer Seitenleiste links, ein- und ausklappbar (Alt+S)
 - Suche über alle Reiter (Strg+Umschalt+F)
 - Papierkorb: 30 Tage wiederherstellbar, je Gerät
 - Strg+Klick öffnet Links und Ticketnummern (Adresse unter Einstellungen)
