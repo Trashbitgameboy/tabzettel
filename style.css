@@ -250,3 +250,15 @@ dialog p { color: var(--muted); }
 #toolbar button { min-width: 42px; height: 40px; }
 #toolbar .sep { height: 20px; }
 header { padding-top: 10px; }
+
+#font {
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+.editor { font-family: var(--editor-font, inherit), system-ui, sans-serif; }
+.editor pre { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }

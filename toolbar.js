@@ -110,7 +110,9 @@
   }
 
   // Ein Klick auf die Leiste darf die Markierung im Text nicht aufheben.
-  toolbar.addEventListener("mousedown", (e) => e.preventDefault());
+  toolbar.addEventListener("mousedown", (e) => {
+    if (!e.target.closest("select")) e.preventDefault();
+  });
   toolbar.addEventListener("click", (e) => {
     const button = e.target.closest("button");
     if (!button) return;

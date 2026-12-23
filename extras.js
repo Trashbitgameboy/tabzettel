@@ -436,6 +436,21 @@ const Extras = (() => {
     }
   });
 
+  // Schriftart der Notizen, je Gerät. Code-Blöcke bleiben in Festbreitenschrift.
+  const FONT_KEY = "blatt.font";
+  const font = el("font");
+  const setFont = (name) => {
+    font.value = name;
+    if (!font.value) font.selectedIndex = 0; // unbekannter Name
+    document.body.style.setProperty("--editor-font", `"${font.value}"`);
+  };
+  try { setFont(localStorage.getItem(FONT_KEY) ?? "Consolas"); } catch {}
+  font.addEventListener("change", () => {
+    setFont(font.value);
+    try { localStorage.setItem(FONT_KEY, font.value); } catch {}
+    document.querySelector(".editor:not([hidden])")?.focus();
+  });
+
   // Seitenleiste ein- und ausklappen; der Zustand bleibt je Gerät erhalten.
   const COLLAPSED_KEY = "blatt.collapsed";
   const toggleSidebar = (collapsed = !document.body.classList.contains("collapsed")) => {
