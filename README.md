@@ -15,9 +15,11 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.2.0)
+## Funktionen (0.3.0)
 
 - Automatisches Speichern bei jeder Eingabe, lokal im Browser
+- Abgleich über den Browser-Sync (`chrome.storage.sync`), höchstens rund 100 KB
+- Gleichzeitig geänderte Notizen bleiben beide erhalten (Reiter „(Konflikt)“)
 - Mehrere Notizen als Reiter: **+** legt eine neue an, Doppelklick benennt um
 - Ohne eigenen Namen heißt ein Reiter wie die erste Zeile der Notiz
 - Löschen mit zweitem Klick zur Bestätigung (nicht rückgängig zu machen)
@@ -25,5 +27,12 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 - Pro Notiz: alles kopieren und exportieren; Importieren (`.md`, `.txt`) legt neue Reiter an
 - Hell und Dunkel nach Systemeinstellung
 
-Die Notizen liegen nur lokal und werden nicht zwischen Geräten synchronisiert.
+Die Notizen liegen lokal und zusätzlich im Sync-Speicher des Browsers. Ob Brave diesen
+zwischen Geräten überträgt, ist nicht bestätigt. Die Demo synchronisiert nicht.
 Wird die Erweiterung entfernt, sind sie weg: vorher exportieren.
+
+## Sync einrichten
+
+1. Auf jedem Gerät diesen Ordner holen (z. B. `git clone`) und wie oben laden.
+2. `brave://settings/braveSync`: Geräte verbinden und **Erweiterungen** einschalten.
+3. Test: auf Gerät A etwas schreiben und kurz warten, dann auf Gerät B einen neuen Tab öffnen.

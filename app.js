@@ -1,64 +1,173 @@
 "use strict";
 
 const KEY = "blatt.notes";
+const DELETED_KEY = "blatt.deleted";
 const OLD_KEY = "blatt.text"; // Version 0.1: eine einzige Notiz
 const ACTIVE_KEY = "blatt.active";
+const SYNC_DELAY = 3000; // der Browser erlaubt nur begrenzt viele Sync-Schreibvorgänge
 const $ = (id) => document.getElementById(id);
 
-// In der Erweiterung: chrome.storage. In der Demo: localStorage.
+// In der Erweiterung: chrome.storage. In der Demo: localStorage, ohne Sync.
 const extension = typeof chrome !== "undefined" && chrome.storage;
 
 const store = {
   async load() {
     if (extension) {
-      const data = await chrome.storage.local.get([KEY, OLD_KEY]);
-      return { notes: data[KEY], oldText: data[OLD_KEY] };
+      const data = await chrome.storage.local.get([KEY, DELETED_KEY, OLD_KEY]);
+      return { notes: data[KEY], deleted: data[DELETED_KEY], oldText: data[OLD_KEY] };
     }
-    const json = localStorage.getItem(KEY);
-    return { notes: json && JSON.parse(json), oldText: localStorage.getItem(OLD_KEY) };
+    const read = (key) => JSON.parse(localStorage.getItem(key) ?? "null");
+    return { notes: read(KEY), deleted: read(DELETED_KEY), oldText: localStorage.getItem(OLD_KEY) };
   },
-  async save(notes) {
-    if (extension) await chrome.storage.local.set({ [KEY]: notes });
-    else localStorage.setItem(KEY, JSON.stringify(notes));
-  },
-  // Änderungen aus anderen Browser-Tabs
-  watch(apply) {
+  async save(notes, deleted) {
     if (extension) {
-      chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === "local" && changes[KEY]?.newValue) apply(changes[KEY].newValue);
+      await chrome.storage.local.set({ [KEY]: notes, [DELETED_KEY]: deleted });
+    } else {
+      localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
+      localStorage.setItem(KEY, JSON.stringify(notes));
+    }
+  },
+  // local: Änderungen aus anderen Tabs; remote: Änderungen von anderen Geräten
+  watch(local, remote) {
+    if (extension) {
+      chrome.storage.onChanged.addListener(async (changes, area) => {
+        if (area === "sync") remote();
+        if (area === "local" && changes[KEY]) {
+          const data = await this.load();
+          local({ notes: data.notes ?? [], deleted: data.deleted ?? {} });
+        }
       });
     } else {
-      addEventListener("storage", (e) => {
-        if (e.key === KEY && e.newValue) apply(JSON.parse(e.newValue));
+      addEventListener("storage", async (e) => {
+        if (e.key !== KEY) return;
+        const data = await this.load();
+        local({ notes: data.notes ?? [], deleted: data.deleted ?? {} });
       });
     }
   },
 };
 
-let notes = []; // { id, name, text }
+let notes = [];
+let deleted = {}; // id -> Zeitpunkt, damit Gelöschtes nicht zurückkommt
 let activeId = null;
 const editors = new Map(); // je Notiz ein Textfeld, damit Strg+Z pro Notiz funktioniert
+const title = Sync.title;
 
 const active = () => notes.find((n) => n.id === activeId);
-const newNote = (text = "", name = "") => ({ id: crypto.randomUUID(), name, text });
+const newNote = (text = "", name = "") => ({
+  id: crypto.randomUUID(), name, text,
+  updated: Date.now(), rev: crypto.randomUUID(), revs: [], dirty: true,
+});
 
-// Reitername: selbst vergeben, sonst die erste Zeile.
-function title(note) {
-  const first = note.text.split("\n").find((line) => line.trim()) ?? "";
-  return note.name || first.replace(/^[#\s]+/, "").slice(0, 30) || "Neue Notiz";
+// Vor jeder Änderung: neue Fassung beginnen, falls die letzte schon übertragen ist.
+function touch(note) {
+  if (!note.dirty) {
+    note.revs = [...note.revs, note.rev].slice(-20);
+    note.rev = crypto.randomUUID();
+    note.dirty = true;
+  }
+  note.updated = Math.max(Date.now(), note.updated + 1);
+  delete note.placeholder;
 }
 
 function status(message) {
   $("status").textContent = message;
 }
 
-async function save() {
+async function saveLocal() {
   try {
-    await store.save(notes);
+    await store.save(notes, deleted);
     status("Gespeichert");
   } catch {
     status("NICHT gespeichert – bitte Text kopieren und sichern");
   }
+}
+
+function save() {
+  saveLocal();
+  scheduleSync();
+}
+
+let syncTimer = null;
+function scheduleSync() {
+  if (!extension || syncTimer) return;
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    sync();
+  }, SYNC_DELAY);
+}
+
+// Holen, zusammenführen, zurückschreiben. Läuft nie doppelt gleichzeitig.
+let syncing = Promise.resolve();
+function sync() {
+  if (!extension) return syncing;
+  syncing = syncing.then(async () => {
+    try {
+      const stored = await chrome.storage.sync.get(null);
+      const remote = Sync.unpack(stored);
+      if (apply(remote)) await saveLocal();
+
+      const sent = notes.map((n) => [n, n.updated]);
+      const items = Sync.pack({ notes, deleted });
+      const blocked = (key) => remote.incomplete.some((id) => key === `n.${id}` || key.startsWith(`c.${id}.`));
+      const changed = Object.fromEntries(Object.entries(items).filter(
+        ([key, value]) => !blocked(key) && !same(value, stored[key])));
+      const stale = Object.keys(stored).filter((key) => !(key in items) && !blocked(key));
+      // Erst entfernen, damit Platz frei wird.
+      if (stale.length) await chrome.storage.sync.remove(stale);
+      if (Object.keys(changed).length) await chrome.storage.sync.set(changed);
+
+      let cleaned = false;
+      for (const [note, updated] of sent) {
+        if (note.dirty && note.updated === updated && `n.${note.id}` in items) {
+          note.dirty = false;
+          cleaned = true;
+        }
+      }
+      if (cleaned) await saveLocal();
+    } catch (error) {
+      status(/quota|MAX_/i.test(error?.message)
+        ? "Gespeichert, aber NICHT synchronisiert – Sync-Speicher voll oder zu viele Änderungen"
+        : "Gespeichert, aber NICHT synchronisiert");
+    }
+  });
+  return syncing;
+}
+
+// Vergleich unabhängig von der Reihenfolge der Felder
+function same(a, b) {
+  const sorted = (_, v) => v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).sort()) : v;
+  return JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
+}
+
+// Fremden Stand übernehmen; true, wenn sich etwas geändert hat.
+function apply(other) {
+  const before = { notes: structuredClone(notes), deleted };
+  const merged = Sync.merge({ notes, deleted }, other);
+  if (!merged.notes.length) merged.notes.push({ ...newNote(), placeholder: true });
+  notes = merged.notes;
+  deleted = merged.deleted;
+  if (same(before, { notes, deleted })) return false;
+
+  for (const [id, editor] of editors) {
+    const note = notes.find((n) => n.id === id);
+    if (!note) {
+      editor.remove();
+      editors.delete(id);
+    } else if (editor.value !== note.text) {
+      const { selectionStart, selectionEnd } = editor;
+      editor.value = note.text;
+      editor.setSelectionRange(selectionStart, selectionEnd);
+    }
+  }
+  // Beim Umbenennen die Reiterleiste nicht unter den Fingern neu bauen.
+  if (!$("tabs").querySelector("input")) {
+    renderTabs();
+    if (active()) markActive();
+    else select(notes[0].id);
+  }
+  return true;
 }
 
 function editorFor(note) {
@@ -71,6 +180,7 @@ function editorFor(note) {
     editor.value = note.text;
     editor.addEventListener("input", () => {
       const current = notes.find((n) => n.id === note.id);
+      touch(current);
       current.text = editor.value;
       const tab = $("tabs").querySelector(`[data-id="${note.id}"]`);
       if (tab) tab.textContent = title(current);
@@ -85,14 +195,19 @@ function editorFor(note) {
 function select(id) {
   activeId = id;
   try { localStorage.setItem(ACTIVE_KEY, id); } catch {}
+  const editor = markActive();
+  resetDelete();
+  editor.focus();
+}
+
+function markActive() {
   const editor = editorFor(active());
   for (const other of editors.values()) other.hidden = other !== editor;
   for (const tab of $("tabs").children) {
-    tab.setAttribute("aria-selected", tab.dataset.id === id);
-    if (tab.dataset.id === id) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tab.setAttribute("aria-selected", tab.dataset.id === activeId);
+    if (tab.dataset.id === activeId) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  resetDelete();
-  editor.focus();
+  return editor;
 }
 
 function renderTabs() {
@@ -122,11 +237,12 @@ function rename(tab, id) {
     done = true;
     const current = notes.find((n) => n.id === id);
     if (keep && current && input.value !== title(current)) {
+      touch(current);
       current.name = input.value.trim(); // leer = wieder erste Zeile
       save();
     }
     renderTabs();
-    select(activeId);
+    select(active() ? activeId : notes[0].id);
   };
   input.addEventListener("blur", () => finish(true));
   input.addEventListener("keydown", (e) => {
@@ -157,30 +273,14 @@ function remove() {
     return;
   }
   const index = notes.findIndex((n) => n.id === activeId);
+  deleted = { ...deleted, [activeId]: Math.max(Date.now(), active().updated) };
   notes.splice(index, 1);
   editors.get(activeId).remove();
   editors.delete(activeId);
-  if (!notes.length) notes.push(newNote());
+  if (!notes.length) notes.push({ ...newNote(), placeholder: true });
   renderTabs();
   select(notes[Math.min(index, notes.length - 1)].id);
   save();
-}
-
-function applyRemote(remote) {
-  // Der Tab, in dem gerade gearbeitet wird, behält seinen Stand.
-  if (document.hasFocus()) return;
-  notes = remote;
-  for (const [id, editor] of editors) {
-    const note = notes.find((n) => n.id === id);
-    if (!note) {
-      editor.remove();
-      editors.delete(id);
-    } else if (editor.value !== note.text) {
-      editor.value = note.text;
-    }
-  }
-  renderTabs();
-  select(active() ? activeId : notes[0].id);
 }
 
 $("new").addEventListener("click", () => add(newNote()));
@@ -229,12 +329,17 @@ if (window.self !== window.top) $("export").hidden = true;
     return;
   }
   const stored = data.notes?.length;
-  notes = stored ? data.notes : [newNote(data.oldText ?? "")];
+  deleted = data.deleted ?? {};
+  // Notizen aus Version 0.2 haben noch keine Fassungsangaben.
+  notes = stored
+    ? data.notes.map((n) => (n.rev ? n : newNote(n.text, n.name)))
+    : [{ ...newNote(data.oldText ?? ""), placeholder: !data.oldText }];
   renderTabs();
   let last = null;
   try { last = localStorage.getItem(ACTIVE_KEY); } catch {}
   select(notes.some((n) => n.id === last) ? last : notes[0].id);
   for (const button of document.querySelectorAll("button")) button.disabled = false;
-  if (!stored) await save();
-  store.watch(applyRemote);
+  await saveLocal();
+  store.watch((other) => { if (apply(other)) saveLocal(); }, sync);
+  await sync();
 })();
