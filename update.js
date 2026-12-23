@@ -16,7 +16,7 @@
     } catch {}
   }
 
-  // Schließt die offenen Blatt-Tabs; die Notizen sind da schon gespeichert.
+  // Schließt die offenen Tabzettel-Tabs; die Notizen sind da schon gespeichert.
   button.addEventListener("click", () => chrome.runtime.reload());
   document.addEventListener("visibilitychange", check);
   setInterval(check, 60000);

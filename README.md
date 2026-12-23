@@ -1,6 +1,6 @@
-# Blatt
+# Tabzettel
 
-Ein schlichtes Blatt Text im neuen Tab. Keine Konten, keine Netzwerkzugriffe.
+Ein schlichter Notizzettel im neuen Tab. Keine Konten, keine Netzwerkzugriffe.
 
 ## Installieren (Chrome, Edge, Brave)
 
@@ -9,13 +9,13 @@ Ein schlichtes Blatt Text im neuen Tab. Keine Konten, keine Netzwerkzugriffe.
 3. **Entpackte Erweiterung laden** und diesen Ordner auswählen.
 4. Eine andere New-Tab-Erweiterung vorher deaktivieren (nicht entfernen, sonst gehen deren Daten verloren).
 
-Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu laden** klicken.
+Nach einer Änderung am Code: auf der Erweiterungsseite bei Tabzettel auf **Neu laden** klicken.
 
 ## Demo
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.10.0)
+## Funktionen (0.10.1)
 
 - Verlauf: frühere Stände je Notiz wiederherstellen (je Gerät)
 - Übersicht aller offenen Aufgaben
@@ -64,8 +64,8 @@ Wird die Erweiterung entfernt, sind sie weg: vorher exportieren.
 ## Updates
 
 Im per `git clone` geholten Ordner `update.cmd` starten (oder einmal `update-automatisch.cmd`, dann stündlich).
-Blatt zeigt unten **Update – jetzt neu laden**.
+Tabzettel zeigt unten **Update – jetzt neu laden**.
 
-Wer Blatt aus einem ZIP geladen hat, ersetzt die Dateien im Ordner durch die aus dem neuen Release.
+Wer Tabzettel aus einem ZIP geladen hat, ersetzt die Dateien im Ordner durch die aus dem neuen Release.
 
 Syntaxfarben: highlight.js 11.11.1 (BSD-3-Clause, siehe `vendor/LICENSE`).

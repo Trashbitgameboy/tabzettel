@@ -495,7 +495,7 @@ const Extras = (() => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
     const link = node("a");
     link.href = url;
-    link.download = `blatt-sicherung-${new Date().toLocaleDateString("sv")}.json`;
+    link.download = `tabzettel-sicherung-${new Date().toLocaleDateString("sv")}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
@@ -505,7 +505,7 @@ const Extras = (() => {
     let data;
     try { data = JSON.parse(json); } catch {}
     if (data?.blatt !== 1 || !Array.isArray(data.notes)) {
-      status("Das ist keine Blatt-Sicherung");
+      status("Das ist keine Tabzettel-Sicherung");
       return;
     }
     let count = 0;

@@ -1,6 +1,6 @@
 "use strict";
 
-// Legt die Schnellnotiz in einen Eingang; die nächste Blatt-Seite übernimmt sie.
+// Legt die Schnellnotiz in einen Eingang; die nächste Tabzettel-Seite übernimmt sie.
 const KEY = "blatt.inbox";
 const text = document.getElementById("text");
 const info = document.getElementById("info");

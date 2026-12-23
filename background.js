@@ -21,7 +21,7 @@ chrome.alarms.onAlarm.addListener((alarm) => enqueue(async () => {
   const reminder = reminders.find((r) => r.id === alarm.name);
   if (!reminder) return;
   await chrome.notifications.create(reminder.id, {
-    type: "basic", iconUrl: "icon.png", title: "Blatt – Erinnerung", message: reminder.text, requireInteraction: true,
+    type: "basic", iconUrl: "icon.png", title: "Tabzettel – Erinnerung", message: reminder.text, requireInteraction: true,
   });
   await chrome.storage.local.set({ [KEY]: reminders.filter((r) => r.id !== reminder.id) });
 }));
