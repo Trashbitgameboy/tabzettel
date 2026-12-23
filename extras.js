@@ -37,7 +37,7 @@ const Extras = (() => {
 
   // ---------- Reihenfolge, Anheften, Einstellungen (werden synchronisiert) ----------
 
-  let settings = { order: [], pinned: [], folders: {}, ticketUrl: "" };
+  let settings = { order: [], pinned: [], folders: {}, colors: {}, ticketUrl: "" };
 
   async function loadSettings() {
     try {
@@ -165,7 +165,7 @@ const Extras = (() => {
       saveSettings();
       dialog.close();
     });
-    openDialog("Einstellungen", label, hint, save);
+    openDialog("Einstellungen", node("strong", "Skin"), Skins.fields(), node("strong", "Ticketsystem"), label, hint, save);
   });
 
   // ---------- Papierkorb (30 Tage, je Gerät) ----------
@@ -543,10 +543,12 @@ const Extras = (() => {
   const font = el("font");
   const setFont = (name) => {
     font.value = name;
-    if (!font.value) font.selectedIndex = 0; // unbekannter Name
-    document.body.style.setProperty("--editor-font", `"${font.value}"`);
+    if (font.selectedIndex < 0) font.selectedIndex = 0; // unbekannter Name
+    // Ohne eigene Wahl gilt die Schrift des Skins.
+    if (font.value) document.body.style.setProperty("--editor-font", `"${font.value}"`);
+    else document.body.style.removeProperty("--editor-font");
   };
-  try { setFont(localStorage.getItem(FONT_KEY) ?? "Consolas"); } catch {}
+  try { setFont(localStorage.getItem(FONT_KEY) ?? ""); } catch {}
   font.addEventListener("change", () => {
     setFont(font.value);
     try { localStorage.setItem(FONT_KEY, font.value); } catch {}

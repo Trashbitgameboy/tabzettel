@@ -15,8 +15,10 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Tabzettel auf **Neu 
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.10.1)
+## Funktionen (0.11.0)
 
+- Vier Skins unter Einstellungen: Klassisch, Schwebend, Zettel, Fokus (je Gerät)
+- Farbe je Notiz im Zettel-Skin
 - Verlauf: frühere Stände je Notiz wiederherstellen (je Gerät)
 - Übersicht aller offenen Aufgaben
 - Ordner in der Seitenleiste
@@ -69,3 +71,5 @@ Tabzettel zeigt unten **Update – jetzt neu laden**.
 Wer Tabzettel aus einem ZIP geladen hat, ersetzt die Dateien im Ordner durch die aus dem neuen Release.
 
 Syntaxfarben: highlight.js 11.11.1 (BSD-3-Clause, siehe `vendor/LICENSE`).
+
+Schriften Outfit, Geist und Schibsted Grotesk: SIL Open Font License (siehe `fonts/`).

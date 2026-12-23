@@ -6,6 +6,7 @@
   <title>Tabzettel</title>
   <meta name="claude:search" content="Tabzettel ist ein schlichter Notizeditor. Man schreibt mehrere Notizen, ordnet sie in einer Seitenleiste und formatiert sie mit Überschriften, Listen, Tabellen, Links und Code. Alles wird automatisch im Browser gespeichert.">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skins.css">
 </head>
 <body>
   <aside id="sidebar">
@@ -21,7 +22,11 @@
     <button id="expand" type="button" title="Seitenleiste ausklappen (Alt+S)" aria-label="Seitenleiste ausklappen">&#187;</button>
     <div id="toolbar" role="toolbar" aria-label="Formatierung">
       <select id="font" title="Schriftart" aria-label="Schriftart">
+        <option value="">Passend zum Skin</option>
         <option>Consolas</option>
+        <option>Outfit</option>
+        <option>Geist</option>
+        <option>Schibsted Grotesk</option>
         <option>Cascadia Mono</option>
         <option>Courier New</option>
         <option>Segoe UI</option>
@@ -71,9 +76,11 @@
     <button id="tasks" type="button" disabled>Aufgaben</button>
     <button id="templates" type="button" disabled>Vorlagen</button>
     <button id="pin" type="button" disabled>Anheften</button>
+    <button id="tools" type="button" disabled>Werkzeuge</button>
     <button id="menubutton" type="button" popovertarget="menu" title="Mehr" aria-label="Mehr" disabled>&#8943;</button>
     <div id="menu" popover>
       <button id="folder" type="button" disabled>In Ordner verschieben</button>
+      <button id="color" type="button" disabled>Farbe</button>
       <button id="history" type="button" disabled>Verlauf</button>
       <button id="remind" type="button" disabled>Erinnerung</button>
       <hr>
@@ -98,6 +105,7 @@
   <script src="vendor/dos.min.js"></script>
   <script src="format.js"></script>
   <script src="sync.js"></script>
+  <script src="skins.js"></script>
   <script src="extras.js"></script>
   <script src="code.js"></script>
   <script src="features.js"></script>

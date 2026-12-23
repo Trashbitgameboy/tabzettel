@@ -220,7 +220,7 @@ function editorFor(note) {
       current.text = html;
       current.html = true;
       const tab = $("tabs").querySelector(`[data-id="${note.id}"]`);
-      if (tab) tab.textContent = title(current);
+      if (tab) Skins.label(tab, current);
       save();
     });
     editors.set(note.id, editor);
@@ -238,6 +238,7 @@ function select(id) {
 }
 
 function markActive() {
+  Skins.tint(active());
   const editor = editorFor(active());
   for (const other of editors.values()) other.hidden = other !== editor;
   for (const tab of $("tabs").children) {
@@ -253,7 +254,7 @@ function renderTabs() {
     tab.type = "button";
     tab.setAttribute("role", "tab");
     tab.dataset.id = note.id;
-    tab.textContent = title(note);
+    Skins.label(tab, note);
     tab.title = "Doppelklick zum Umbenennen";
     tab.addEventListener("click", () => select(note.id));
     tab.addEventListener("dblclick", () => rename(tab, note.id));

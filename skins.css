@@ -1,0 +1,168 @@
+/* Klassisch ist das Grunddesign aus style.css. Hier stehen die drei weiteren Skins. */
+
+@font-face { font-family: Geist; src: url(fonts/geist-latin.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Outfit; src: url(fonts/outfit-latin.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Schibsted Grotesk"; src: url(fonts/schibsted-latin.woff2) format("woff2"); font-weight: 400 900; }
+
+body { --skin-font: Consolas; }
+#tabs b { font-weight: inherit; }
+#tabs small, #color, #tools { display: none; }
+
+/* ---------- Gemeinsames der drei neuen Skins ---------- */
+
+body:not([data-skin="klassisch"], .popup) {
+  --bg: var(--paper);
+  background: var(--ground);
+  font-family: var(--skin-font), system-ui, sans-serif;
+
+  & #sidebar { background: none; padding: 14px 10px; font-size: 14px; }
+  & .side-head { font-size: 15px; }
+  & #new { border-radius: 10px; white-space: nowrap; }
+  & #tabs button, & #tabs input { padding: 8px 10px; border-radius: 10px; }
+  & #tabs b { font-weight: 500; }
+  & #tabs button.folder { color: var(--muted); font-weight: 500; font-size: 13px; }
+
+  & #page { position: relative; overflow: hidden; }
+  & #toolbar { font-family: inherit; font-size: 15px; font-weight: 600; color: var(--muted); }
+  & #toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 6px; border-radius: 9px; }
+  & #toolbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & #font, & #size { font-family: inherit; border-color: var(--line); border-radius: 9px; }
+  & footer { font-size: 13px; padding: 6px 14px 8px; }
+  & button { border-radius: 8px; }
+  & #menu { inset: auto 24px 60px auto; border-radius: 14px; border-color: var(--line); box-shadow: 0 12px 32px -12px #0008; }
+  & dialog { border-radius: 16px; border-color: var(--line); font-size: 14px; }
+
+  & .editor { padding: 30px clamp(20px, 7%, 88px) 60px; line-height: 1.65; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  & .editor h1 { font-size: 1.95em; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
+  & .editor h2 { font-size: 1.25em; font-weight: 600; }
+  & .editor a { color: var(--accent); }
+  & .editor pre { background: var(--code); border-radius: 12px; }
+  & .editor ul.tasks { padding-left: 32px; }
+  & .editor ul.tasks > li { padding: 3px 0; }
+  & .editor ul.tasks > li::before {
+    content: ""; left: -31px; top: calc(3px + 0.825em - 9px); width: 18px; height: 18px;
+    border: 1.7px solid var(--muted); border-radius: var(--box, 6px);
+  }
+  & .editor ul.tasks > li[data-done]::before { content: ""; background: var(--accent); border-color: var(--accent); }
+  & .editor ul.tasks > li[data-done]::after {
+    content: ""; position: absolute; left: -25px; top: calc(3px + 0.825em - 6px); width: 5px; height: 9px;
+    border: solid var(--on); border-width: 0 2px 2px 0; transform: rotate(42deg); pointer-events: none;
+  }
+}
+
+/* ---------- Schwebend ---------- */
+
+body[data-skin="schwebend"] {
+  --skin-font: Geist;
+  --ground: light-dark(#e6eaea, #15191a); --paper: light-dark(#fff, #212728);
+  --text: light-dark(#16201f, #e9efee); --muted: light-dark(#5d6b69, #92a19f); --line: light-dark(#d5dcdb, #3a4443);
+  --accent: light-dark(#0d8273, #62cdbb); --on: light-dark(#fff, #0c2420); --code: light-dark(#f0f4f3, #181d1e);
+
+  & #tabs button[aria-selected="true"] { background: var(--paper); box-shadow: 0 1px 2px #0002; }
+  & #page { margin: 12px 12px 12px 0; border-radius: 16px; background: var(--paper); box-shadow: 0 1px 2px #0002, 0 12px 32px -18px #0007; }
+  &.collapsed #page { margin-left: 12px; }
+  & header { padding: 6px 12px 0; min-height: 0; }
+  &:not(.collapsed) header { display: contents; }
+  &:not(.collapsed) #expand { display: none; }
+  & #toolbar {
+    position: absolute; z-index: 2; left: 50%; bottom: 54px; transform: translateX(-50%);
+    width: max-content; max-width: calc(100% - 24px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none;
+    padding: 5px; border: 1px solid var(--line); border-radius: 14px;
+    background: light-dark(#fff, #2f3738); box-shadow: 0 10px 28px -10px #0008;
+  }
+  & #toolbar > * { flex: none; }
+  & .editor { padding-top: 44px; padding-bottom: 90px; }
+}
+
+/* ---------- Zettel ---------- */
+
+body[data-skin="zettel"] {
+  --skin-font: Outfit;
+  --ground: light-dark(oklch(0.9 0.03 var(--h)), oklch(0.2 0.022 var(--h)));
+  --paper: light-dark(oklch(0.975 0.025 var(--h)), oklch(0.315 0.045 var(--h)));
+  --text: light-dark(oklch(0.25 0.04 var(--h)), oklch(0.95 0.015 var(--h)));
+  --muted: light-dark(oklch(0.47 0.05 var(--h)), oklch(0.76 0.04 var(--h)));
+  --line: light-dark(oklch(0.86 0.04 var(--h)), oklch(0.42 0.05 var(--h)));
+  --accent: light-dark(oklch(0.5 0.12 var(--h)), oklch(0.82 0.11 var(--h)));
+  --on: light-dark(#fff, oklch(0.25 0.05 var(--h)));
+  --code: light-dark(oklch(0.935 0.035 var(--h)), oklch(0.255 0.04 var(--h)));
+  --box: 50%;
+  transition: background-color 0.25s;
+
+  & #sidebar { width: 252px; padding: 14px 0 14px 12px; }
+  & .side-head, & #new { margin-right: 12px; }
+  & #tabs { gap: 6px; scrollbar-width: none; }
+  & #tabs button[data-id] {
+    width: calc(100% - 12px); padding: 10px 14px; border-radius: 14px;
+    background: light-dark(oklch(0.95 0.05 var(--n)), oklch(0.29 0.045 var(--n)));
+    color: light-dark(oklch(0.3 0.05 var(--n)), oklch(0.92 0.03 var(--n)));
+  }
+  & #tabs small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; opacity: 0.8; }
+  & #tabs small:empty { display: none; }
+  & #tabs button[data-id][aria-selected="true"] { width: 100%; border-radius: 14px 0 0 14px; background: var(--paper); }
+  & #tabs input { width: calc(100% - 12px); }
+  & #page { margin: 12px 12px 12px 0; border-radius: 20px; background: var(--paper); transition: background-color 0.25s; }
+  &.collapsed #page { margin-left: 12px; }
+  & header { padding: 10px 14px 0; grid-template-columns: minmax(0, 1fr); }
+  &.collapsed header { grid-template-columns: 40px minmax(0, 1fr); }
+  &:not(.collapsed) #expand { display: none; }
+  & #toolbar { justify-self: start; justify-content: flex-start; padding: 0; background: none; }
+  & #color { display: block; }
+}
+.swatch::before {
+  content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 10px; border-radius: 50%; vertical-align: -4px;
+  background: light-dark(oklch(0.8 0.12 var(--n)), oklch(0.6 0.1 var(--n)));
+}
+
+/* ---------- Fokus ---------- */
+
+body[data-skin="fokus"] {
+  --skin-font: "Schibsted Grotesk";
+  --ground: light-dark(#fff, #1e1f22); --paper: light-dark(#fff, #2b2d31);
+  --text: light-dark(#1b1c1f, #f0f0f2); --muted: light-dark(#66686f, #9a9ca5); --line: light-dark(#dfe0e4, #45474e);
+  --accent: light-dark(#c23a5b, #ff93a8); --on: light-dark(#fff, #3a0f1a); --code: light-dark(#f3f3f5, #292b2f); --box: 4px;
+
+  & #page { margin-left: 56px; }
+  &.collapsed #page { margin-left: 0; }
+  & #sidebar { position: absolute; z-index: 3; inset: 0 auto 0 0; width: 56px; overflow: hidden; transition: width 0.18s; }
+  & #sidebar:is(:hover, :focus-within) { width: 260px; background: var(--paper); box-shadow: 0 0 40px #0004; }
+  & #tabs { scrollbar-width: none; }
+  & #tabs button[data-id] { display: flex; align-items: center; gap: 14px; padding: 8px 9px; }
+  & #tabs button[data-id]::before { content: ""; flex: none; width: 18px; height: 3px; border-radius: 2px; background: var(--line); }
+  & #tabs button.pinned::before { background: var(--muted); }
+  & #tabs button[aria-selected="true"] { background: none; }
+  & #tabs button[aria-selected="true"]::before { background: var(--accent); }
+  & #tabs button.folded:not([aria-selected="true"]) { display: none; }
+  & #tabs b { overflow: hidden; text-overflow: ellipsis; }
+  & #sidebar:not(:hover, :focus-within) :is(.side-head > *, #tabs b, .folder) { visibility: hidden; }
+  & #sidebar:not(:hover, :focus-within) #new { overflow: hidden; width: 23px; padding: 6px 0 6px 13px; }
+
+  & header { display: contents; }
+  & #expand { position: absolute; z-index: 2; top: 10px; left: 10px; }
+  & #toolbar {
+    position: absolute; z-index: 2; display: none; width: max-content; max-width: calc(100% - 16px); padding: 4px;
+    border-radius: 12px; background: light-dark(#1b1c1f, #f0f0f2); color: light-dark(#fff, #1b1c1f); box-shadow: 0 8px 24px -8px #0009;
+  }
+  & #toolbar.show { display: flex; }
+  & #toolbar .sep:first-child { display: none; }
+  &:not(.tools) #toolbar :is([data-action="undo"], [data-action="redo"], [data-action="underline"], [data-action="strikeThrough"], [data-action="h3"], [data-action="numbers"], [data-action="table"], [data-action="clear"], [data-action="redo"] + .sep, [data-action="code"] + .sep) { display: none; }
+  &.tools #toolbar { display: flex; left: 50%; bottom: 54px; transform: translateX(-50%); }
+  & #toolbar button { color: inherit; }
+  & #toolbar button:is(:hover, :focus-visible, [aria-pressed="true"]) { color: inherit; background: light-dark(#fff3, #0002); }
+  & .sep { background: light-dark(#fff4, #0003); }
+  & footer .sep { background: var(--line); }
+  & #tools { display: inline-block; }
+  & #menu select { margin: 4px 4px 8px; }
+  & .editor { padding: clamp(36px, 9vh, 90px) max(24px, calc(50% - 330px)) 100px; line-height: 1.7; }
+  & .editor h1 { font-size: 2.3em; font-weight: 700; letter-spacing: -0.025em; }
+}
+
+/* ---------- Auswahl in den Einstellungen ---------- */
+
+.skins { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0 20px; }
+.skins button { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: 10px; }
+.skins button[aria-pressed="true"] { border-color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
+.skins b, .skins small { display: block; }
+.skins small { color: var(--muted); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) { body, #page, #sidebar { transition: none !important; } }

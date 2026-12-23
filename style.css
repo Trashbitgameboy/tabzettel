@@ -271,7 +271,7 @@ header { padding-top: 10px; }
   color: var(--text);
   font-size: 13px;
 }
-.editor { font-family: var(--editor-font, inherit), system-ui, sans-serif; }
+.editor { font-family: var(--editor-font, var(--skin-font)), system-ui, sans-serif; }
 .editor pre { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
 .editor a { color: light-dark(#1d5fbf, #82aaff); text-underline-offset: 3px; }
 
