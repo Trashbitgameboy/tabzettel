@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Blatt",
+  "version": "0.1.0",
+  "description": "Ein schlichtes Blatt Text im neuen Tab.",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "permissions": ["storage"]
+}
