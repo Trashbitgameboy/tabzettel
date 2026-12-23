@@ -156,3 +156,37 @@ button:hover, button:focus-visible {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
+
+#tabs button.pinned::before { content: "\2022  "; color: var(--text); }
+
+::highlight(link) { text-decoration: underline; text-underline-offset: 3px; }
+
+body.blur .editor, body.blur #tabs, body.blur dialog { filter: blur(7px); }
+
+dialog {
+  width: min(640px, 92vw);
+  max-height: 75vh;
+  margin-top: 10vh;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog button { display: block; text-align: left; }
+dialog input {
+  width: 100%;
+  margin: 8px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+dialog p { color: var(--muted); }
+.dialog-head, .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dialog-head strong, .row span { margin-right: auto; }

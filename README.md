@@ -15,8 +15,16 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.4.0)
+## Funktionen (0.5.0)
 
+- Suche über alle Reiter (Strg+Umschalt+F)
+- Papierkorb: 30 Tage wiederherstellbar, je Gerät
+- Strg+Klick öffnet Links und Ticketnummern (Adresse unter Einstellungen)
+- Kürzel `:heute:`, `:zeit:`, `:jetzt:`
+- Vorlagen, auch eigene (Reiter `Vorlage: Name`)
+- Reiter ziehen und anheften
+- Alles sichern (.json) und über Importieren wiederherstellen
+- Sichtschutz (Alt+B)
 - Werkzeugleiste: Fett, Kursiv, Unterstrichen, Durchgestrichen, Überschriften, Listen, Checklisten
 - Kürzel am Zeilenanfang: `# `, `## `, `### `, `- `, `1. `, `[] `
 - Export und Import als Markdown
@@ -25,7 +33,6 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 - Gleichzeitig geänderte Notizen bleiben beide erhalten (Reiter „(Konflikt)“)
 - Mehrere Notizen als Reiter: **+** legt eine neue an, Doppelklick benennt um
 - Ohne eigenen Namen heißt ein Reiter wie die erste Zeile der Notiz
-- Löschen mit zweitem Klick zur Bestätigung (nicht rückgängig zu machen)
 - Eingefügter Text ist immer reiner Text
 - Pro Notiz: alles kopieren und exportieren; Importieren (`.md`, `.txt`) legt neue Reiter an
 - Hell und Dunkel nach Systemeinstellung

@@ -141,7 +141,7 @@ function sync() {
       const blocked = (key) => remote.incomplete.some((id) => key === `n.${id}` || key.startsWith(`c.${id}.`));
       const changed = Object.fromEntries(Object.entries(items).filter(
         ([key, value]) => !blocked(key) && !same(value, stored[key])));
-      const stale = Object.keys(stored).filter((key) => !(key in items) && !blocked(key));
+      const stale = Object.keys(stored).filter((key) => /^(n\.|c\.|deleted$)/.test(key) && !(key in items) && !blocked(key));
       // Erst entfernen, damit Platz frei wird.
       if (stale.length) await chrome.storage.sync.remove(stale);
       if (Object.keys(changed).length) await chrome.storage.sync.set(changed);
@@ -178,6 +178,10 @@ function apply(other) {
   notes = merged.notes;
   deleted = merged.deleted;
   if (same(before, { notes, deleted })) return false;
+  // Auch anderswo Gelöschtes landet im Papierkorb.
+  for (const note of before.notes) {
+    if (deleted[note.id] && !notes.some((n) => n.id === note.id)) Extras.toTrash(note);
+  }
 
   for (const [id, editor] of editors) {
     const note = notes.find((n) => n.id === id);
@@ -232,7 +236,7 @@ function select(id) {
   activeId = id;
   try { localStorage.setItem(ACTIVE_KEY, id); } catch {}
   const editor = markActive();
-  resetDelete();
+  Extras.updatePin();
   editor.focus();
 }
 
@@ -247,7 +251,7 @@ function markActive() {
 }
 
 function renderTabs() {
-  $("tabs").replaceChildren(...notes.map((note) => {
+  $("tabs").replaceChildren(...Extras.sorted(notes).map((note) => {
     const tab = document.createElement("button");
     tab.type = "button";
     tab.setAttribute("role", "tab");
@@ -256,6 +260,7 @@ function renderTabs() {
     tab.title = "Doppelklick zum Umbenennen";
     tab.addEventListener("click", () => select(note.id));
     tab.addEventListener("dblclick", () => rename(tab, note.id));
+    Extras.decorate(tab, note);
     return tab;
   }));
 }
@@ -294,31 +299,21 @@ function add(note) {
   save();
 }
 
-// Löschen braucht bei Notizen mit Inhalt einen zweiten Klick.
-let deleteArmed = null;
-function resetDelete() {
-  clearTimeout(deleteArmed);
-  deleteArmed = null;
-  $("delete").textContent = "Notiz löschen";
-}
-
+// Die Notiz wandert in den Papierkorb.
 function remove() {
-  if (Sync.plain(active()).trim() && !deleteArmed) {
-    $("delete").textContent = "Wirklich löschen?";
-    deleteArmed = setTimeout(resetDelete, 4000);
-    return;
-  }
-  const index = notes.findIndex((n) => n.id === activeId);
-  deleted = { ...deleted, [activeId]: Math.max(Date.now(), active().updated) };
-  notes.splice(index, 1);
-  editors.get(activeId).remove();
-  editors.delete(activeId);
+  const note = active();
+  const index = Extras.sorted(notes).findIndex((n) => n.id === activeId);
+  Extras.toTrash(note);
+  deleted = { ...deleted, [activeId]: Math.max(Date.now(), note.updated) };
+  notes = notes.filter((n) => n.id !== note.id);
+  editors.get(note.id).remove();
+  editors.delete(note.id);
   if (!notes.length) notes.push({ ...newNote(), placeholder: true });
   renderTabs();
-  select(notes[Math.min(index, notes.length - 1)].id);
+  const rest = Extras.sorted(notes);
+  select(rest[Math.min(index, rest.length - 1)].id);
   save();
 }
-
 $("new").addEventListener("click", () => add(newNote()));
 $("delete").addEventListener("click", remove);
 
@@ -337,6 +332,10 @@ $("copy").addEventListener("click", async () => {
 $("import").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", async () => {
   for (const file of $("file").files) {
+    if (/\.json$/i.test(file.name)) {
+      Extras.restore(await file.text());
+      continue;
+    }
     add(newNote(Format.fromMarkdown(await file.text()), file.name.replace(/\.(md|txt)$/i, "")));
   }
   $("file").value = "";
@@ -376,6 +375,7 @@ if (window.self !== window.top) $("export").hidden = true;
   select(notes.some((n) => n.id === last) ? last : notes[0].id);
   for (const button of document.querySelectorAll("button")) button.disabled = false;
   await saveLocal();
+  await Extras.loadSettings();
   store.watch((other) => { if (apply(other)) saveLocal(); }, sync);
   await sync();
 })();

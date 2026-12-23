@@ -36,14 +36,24 @@
   <main id="editors"></main>
   <footer>
     <span id="status" role="status"></span>
+    <button id="search" type="button" title="Strg+Umschalt+F" disabled>Suche</button>
+    <button id="templates" type="button" disabled>Vorlagen</button>
+    <button id="pin" type="button" disabled>Anheften</button>
+    <button id="blur" type="button" title="Alt+B" disabled>Sichtschutz</button>
+    <button id="trash" type="button" disabled>Papierkorb</button>
+    <button id="settings" type="button" disabled>Einstellungen</button>
+    <span class="sep"></span>
     <button id="delete" type="button" disabled>Notiz löschen</button>
     <button id="copy" type="button" disabled>Alles kopieren</button>
     <button id="import" type="button" disabled>Importieren</button>
     <button id="export" type="button" disabled>Exportieren</button>
-    <input id="file" type="file" multiple accept=".md,.txt,text/plain,text/markdown" hidden>
+    <button id="backup" type="button" disabled>Alles sichern</button>
+    <input id="file" type="file" multiple accept=".md,.txt,.json,text/plain,text/markdown,application/json" hidden>
   </footer>
+  <dialog id="dialog"></dialog>
   <script src="format.js"></script>
   <script src="sync.js"></script>
+  <script src="extras.js"></script>
   <script src="app.js"></script>
   <script src="toolbar.js"></script>
 </body>

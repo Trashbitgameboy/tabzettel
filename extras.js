@@ -1,0 +1,410 @@
+"use strict";
+
+// Suche, Papierkorb, Vorlagen, Reihenfolge, Links, Datum-Kürzel, Sicherung, Sichtschutz.
+// Die Funktionen greifen erst beim Aufruf auf app.js zu.
+const Extras = (() => {
+  const el = (id) => document.getElementById(id);
+  const TRASH_KEY = "blatt.trash";
+  const SETTINGS_KEY = "blatt.settings";
+  const DAYS_30 = 30 * 24 * 60 * 60 * 1000;
+  const inExtension = typeof chrome !== "undefined" && !!chrome.storage;
+
+  async function read(key, fallback) {
+    if (inExtension) return (await chrome.storage.local.get([key]))[key] ?? fallback;
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
+  }
+  async function write(key, value) {
+    if (inExtension) await chrome.storage.local.set({ [key]: value });
+    else localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function node(tag, text, onClick) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (tag === "button") element.type = "button";
+    if (onClick) element.addEventListener("click", onClick);
+    return element;
+  }
+
+  const dialog = el("dialog");
+  function openDialog(heading, ...children) {
+    const head = node("div");
+    head.className = "dialog-head";
+    head.append(node("strong", heading), node("button", "Schließen", () => dialog.close()));
+    dialog.replaceChildren(head, ...children);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  // ---------- Reihenfolge, Anheften, Einstellungen (werden synchronisiert) ----------
+
+  let settings = { order: [], pinned: [], ticketUrl: "" };
+
+  async function loadSettings() {
+    try {
+      const synced = inExtension ? (await chrome.storage.sync.get(["settings"])).settings : null;
+      settings = { ...settings, ...(synced ?? (await read(SETTINGS_KEY, {}))) };
+    } catch {}
+    refreshTabs();
+  }
+
+  async function saveSettings() {
+    try {
+      await write(SETTINGS_KEY, settings);
+      if (inExtension) await chrome.storage.sync.set({ settings });
+    } catch {
+      status("Einstellung NICHT synchronisiert");
+    }
+  }
+
+  // Angeheftete zuerst, dann die selbst gewählte Reihenfolge, Neues hinten
+  function sorted(list) {
+    const rank = (note) => {
+      const index = settings.order.indexOf(note.id);
+      return (settings.pinned.includes(note.id) ? 0 : 1e6) + (index < 0 ? 1e5 : index);
+    };
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }
+
+  function refreshTabs() {
+    if (!activeId || el("tabs").querySelector("input")) return;
+    renderTabs();
+    markActive();
+    updatePin();
+  }
+
+  function decorate(tab, note) {
+    tab.classList.toggle("pinned", settings.pinned.includes(note.id));
+    tab.draggable = true;
+    tab.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/blatt-tab", note.id));
+    tab.addEventListener("dragover", (e) => e.preventDefault());
+    tab.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const moved = e.dataTransfer.getData("text/blatt-tab");
+      const ids = sorted(notes).map((n) => n.id);
+      const from = ids.indexOf(moved);
+      const to = ids.indexOf(note.id);
+      if (from < 0 || from === to) return;
+      ids.splice(to, 0, ...ids.splice(from, 1));
+      settings.order = ids;
+      saveSettings();
+      refreshTabs();
+    });
+  }
+
+  function updatePin() {
+    el("pin").textContent = settings.pinned.includes(activeId) ? "Lösen" : "Anheften";
+  }
+
+  el("pin").addEventListener("click", () => {
+    const pinned = settings.pinned.filter((id) => notes.some((n) => n.id === id));
+    settings.pinned = pinned.includes(activeId)
+      ? pinned.filter((id) => id !== activeId) : [...pinned, activeId];
+    saveSettings();
+    refreshTabs();
+  });
+
+  el("settings").addEventListener("click", () => {
+    const label = node("label", "Adresse des Ticketsystems. {nr} steht für die ganze Nummer (TT-70003), {zahl} nur für die Ziffern.");
+    const input = node("input");
+    input.type = "url";
+    input.placeholder = "https://tickets.example.com/{nr}";
+    input.value = settings.ticketUrl;
+    label.append(input);
+    const hint = node("p", "Strg+Klick auf einen Link oder eine Ticketnummer öffnet ihn.");
+    const save = node("button", "Speichern", () => {
+      const value = input.value.trim();
+      if (value && !/^https?:\/\/.*\{(nr|zahl)\}/.test(value)) {
+        hint.textContent = "Die Adresse muss mit http(s):// beginnen und {nr} oder {zahl} enthalten.";
+        return;
+      }
+      settings.ticketUrl = value;
+      saveSettings();
+      dialog.close();
+    });
+    openDialog("Einstellungen", label, hint, save);
+  });
+
+  // ---------- Papierkorb (30 Tage, je Gerät) ----------
+
+  let queue = Promise.resolve();
+  function changeTrash(change) {
+    queue = queue.then(async () => {
+      try {
+        const now = Date.now();
+        const trash = (await read(TRASH_KEY, [])).filter((entry) => now - entry.at < DAYS_30);
+        await write(TRASH_KEY, change(trash));
+      } catch {
+        status("Papierkorb konnte NICHT gespeichert werden");
+      }
+    });
+    return queue;
+  }
+
+  function toTrash(note) {
+    if (note.placeholder || !Sync.plain(note).trim()) return queue;
+    return changeTrash((trash) => [{ note, at: Date.now() }, ...trash.filter((e) => e.note.id !== note.id)]);
+  }
+
+  async function showTrash() {
+    await changeTrash((trash) => trash);
+    const trash = await read(TRASH_KEY, []);
+    const rows = trash.map(({ note, at }) => {
+      const row = node("div");
+      row.className = "row";
+      const drop = () => changeTrash((list) => list.filter((e) => e.note.id !== note.id));
+      row.append(
+        node("span", `${Sync.title(note)} · ${new Date(at).toLocaleDateString("de-DE")}`),
+        node("button", "Wiederherstellen", async () => {
+          // Neue Kennung, denn die alte gilt überall als gelöscht.
+          add(newNote(content(note), note.name));
+          await drop();
+          dialog.close();
+        }),
+        node("button", "Endgültig löschen", async () => {
+          await drop();
+          showTrash();
+        }),
+      );
+      return row;
+    });
+    openDialog("Papierkorb", ...(rows.length ? rows : [node("p", "Der Papierkorb ist leer.")]));
+  }
+  el("trash").addEventListener("click", showTrash);
+
+  // ---------- Suche über alle Reiter ----------
+
+  function textNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const list = [];
+    while (walker.nextNode()) list.push(walker.currentNode);
+    return list;
+  }
+
+  function hits(query) {
+    const found = [];
+    for (const note of sorted(notes)) {
+      const root = document.createElement("div");
+      root.innerHTML = content(note);
+      const parts = textNodes(root);
+      const text = parts.map((p) => p.data).join("").toLowerCase();
+      let start = text.indexOf(query);
+      for (let count = 0; start >= 0 && count < 20; count++) {
+        let rest = start;
+        const part = parts.find((p) => (rest < p.length ? true : ((rest -= p.length), false)));
+        const block = part.parentElement.closest("div > *, li, h1, h2, h3") ?? part.parentElement;
+        found.push({ note, start, line: block.textContent.slice(0, 120) });
+        start = text.indexOf(query, start + query.length);
+      }
+    }
+    return found;
+  }
+
+  function jump(id, start, length) {
+    dialog.close();
+    select(id);
+    const editor = editorFor(active());
+    const point = (position) => {
+      for (const part of textNodes(editor)) {
+        if (position <= part.length) return [part, position];
+        position -= part.length;
+      }
+      return [editor, editor.childNodes.length];
+    };
+    // Anfang eine Stelle später suchen, damit er nicht am Ende der Zeile davor landet.
+    const [first, offset] = point(start + 1);
+    getSelection().setBaseAndExtent(first, offset - 1, ...point(start + length));
+    first.parentElement.scrollIntoView({ block: "center" });
+  }
+
+  function showSearch() {
+    const input = node("input");
+    input.type = "search";
+    input.placeholder = "In allen Notizen suchen …";
+    const results = node("div");
+    let list = [];
+    input.addEventListener("input", () => {
+      const query = input.value.toLowerCase();
+      list = query ? hits(query) : [];
+      results.replaceChildren(...list.map((hit) =>
+        node("button", `${Sync.title(hit.note)}: ${hit.line}`, () => jump(hit.note.id, hit.start, query.length))));
+      if (query && !list.length) results.append(node("p", "Nichts gefunden."));
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && list.length) {
+        e.preventDefault();
+        jump(list[0].note.id, list[0].start, input.value.length);
+      }
+    });
+    openDialog("Suche", input, results);
+    input.focus();
+  }
+  el("search").addEventListener("click", showSearch);
+
+  // ---------- Vorlagen ----------
+
+  const BUILT_IN = [
+    ["Offboarding", "## Offboarding: \n[] Konten deaktivieren\n[] Lizenzen entziehen\n[] Geräte zurücknehmen\n[] Weiterleitung und Abwesenheit\n[] Ticket abschließen"],
+    ["Gerät defekt", "## Gerät defekt\nName: \nGerät / Seriennummer: \nFehler: \nTicket: \n[] Ersatz geklärt\n[] Versand veranlasst"],
+    ["Mail an Experten", "## Anfrage an die Experten\nHallo zusammen,\n\nbetroffen: \nProblem: \nbereits versucht: \nTicket: \n\nViele Grüße"],
+  ];
+
+  el("templates").addEventListener("click", () => {
+    const editor = editorFor(active());
+    const selection = getSelection();
+    const range = editor.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+    const insert = (html) => {
+      dialog.close();
+      editor.focus();
+      if (range) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else {
+        selection.selectAllChildren(editor);
+        selection.collapseToEnd();
+      }
+      document.execCommand("insertHTML", false, html);
+    };
+    const own = notes.filter((n) => /^vorlage\b/i.test(Sync.title(n)))
+      .map((n) => [Sync.title(n).replace(/^vorlage[:\s-]*/i, "") || "Vorlage", content(n)]);
+    const all = [...own, ...BUILT_IN.map(([name, text]) => [name, Format.fromMarkdown(text)])];
+    openDialog("Vorlagen",
+      ...all.map(([name, html]) => node("button", name, () => insert(html))),
+      node("p", "Eigene Vorlage: einen Reiter „Vorlage: Name“ nennen."));
+  });
+
+  // ---------- Datum-Kürzel ----------
+
+  const date = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = () => new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const CODES = {
+    ":heute:": date, ":datum:": date, ":date:": date, ":today:": date,
+    ":zeit:": time, ":time:": time,
+    ":jetzt:": () => `${date()} ${time()}`, ":datetime:": () => `${date()} ${time()}`,
+  };
+
+  el("editors").addEventListener("input", (e) => {
+    if (e.inputType !== "insertText" || e.data !== ":") return;
+    const selection = getSelection();
+    const part = selection.anchorNode;
+    if (part?.nodeType !== Node.TEXT_NODE) return;
+    const end = selection.anchorOffset;
+    const code = part.data.slice(0, end).match(/:[a-z]+:$/)?.[0];
+    if (!code || !CODES[code]) return;
+    // Erst nach der laufenden Eingabe ersetzen.
+    setTimeout(() => {
+      selection.setBaseAndExtent(part, end - code.length, part, end);
+      document.execCommand("insertText", false, CODES[code]());
+    });
+  });
+
+  // ---------- Links und Ticketnummern: Strg+Klick ----------
+
+  const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:)]|\b[A-Z]{2,5}[- ]?\d{4,}\b/g;
+
+  function mark() {
+    if (!window.Highlight || !CSS.highlights) return;
+    const editor = document.querySelector(".editor:not([hidden])");
+    const ranges = [];
+    for (const part of editor ? textNodes(editor) : []) {
+      for (const match of part.data.matchAll(LINK)) {
+        const range = new Range();
+        range.setStart(part, match.index);
+        range.setEnd(part, match.index + match[0].length);
+        ranges.push(range);
+      }
+    }
+    CSS.highlights.set("link", new Highlight(...ranges));
+  }
+  new MutationObserver(mark).observe(el("editors"),
+    { subtree: true, childList: true, characterData: true, attributeFilter: ["hidden"] });
+
+  function address(found) {
+    if (/^https?:/.test(found)) return found;
+    if (!settings.ticketUrl) return null;
+    return settings.ticketUrl
+      .replace("{nr}", encodeURIComponent(found))
+      .replace("{zahl}", found.match(/\d+/)[0]);
+  }
+
+  el("editors").addEventListener("click", (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    const caret = document.caretRangeFromPoint(e.clientX, e.clientY);
+    const part = caret?.startContainer;
+    if (part?.nodeType !== Node.TEXT_NODE) return;
+    const match = [...part.data.matchAll(LINK)]
+      .find((m) => caret.startOffset >= m.index && caret.startOffset <= m.index + m[0].length);
+    if (!match) return;
+    e.preventDefault();
+    const url = address(match[0]);
+    if (url) window.open(url, "_blank", "noopener");
+    else status("Für Ticketnummern erst unter „Einstellungen“ die Adresse eintragen");
+  });
+
+  // ---------- Alles sichern und wiederherstellen ----------
+
+  function backupData() {
+    return {
+      blatt: 1,
+      ticketUrl: settings.ticketUrl,
+      notes: sorted(notes).map((n) => ({ name: n.name, html: content(n) })),
+    };
+  }
+
+  el("backup").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
+    const link = node("a");
+    link.href = url;
+    link.download = `blatt-sicherung-${new Date().toLocaleDateString("sv")}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // Liest eine Sicherung ein; schon Vorhandenes wird übersprungen.
+  function restore(json) {
+    let data;
+    try { data = JSON.parse(json); } catch {}
+    if (data?.blatt !== 1 || !Array.isArray(data.notes)) {
+      status("Das ist keine Blatt-Sicherung");
+      return;
+    }
+    let count = 0;
+    for (const entry of data.notes) {
+      const html = Format.clean(String(entry.html ?? ""));
+      const name = String(entry.name ?? "");
+      if (!html && !name) continue;
+      if (notes.some((n) => n.name === name && content(n) === html)) continue;
+      add(newNote(html, name));
+      count++;
+    }
+    if (!settings.ticketUrl && /^https?:\/\//.test(data.ticketUrl ?? "")) {
+      settings.ticketUrl = data.ticketUrl;
+      saveSettings();
+    }
+    status(`${count} Notizen wiederhergestellt`);
+  }
+
+  // ---------- Sichtschutz und Tasten ----------
+
+  const blur = () => document.body.classList.toggle("blur");
+  el("blur").addEventListener("click", blur);
+  addEventListener("keydown", (e) => {
+    if (e.altKey && !e.ctrlKey && e.code === "KeyB") {
+      e.preventDefault();
+      blur();
+    } else if (e.ctrlKey && e.shiftKey && e.code === "KeyF") {
+      e.preventDefault();
+      showSearch();
+    }
+  });
+
+  // Eingebettete Demos dürfen keine Downloads starten.
+  if (window.self !== window.top) el("backup").hidden = true;
+
+  if (inExtension) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "sync" && changes.settings) loadSettings();
+    });
+  }
+
+  return { sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
+})();
