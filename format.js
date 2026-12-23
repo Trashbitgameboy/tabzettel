@@ -2,7 +2,7 @@
 
 // Formatierter Text wird als schlichtes HTML mit wenigen erlaubten Elementen gespeichert.
 const Format = (() => {
-  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI", "PRE", "A"]);
+  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI", "PRE", "A", "TABLE", "TBODY", "THEAD", "TR", "TD", "TH"]);
   const SAFE_URL = /^(https?:\/\/|mailto:)/i; // nie javascript: oder Ähnliches
   const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "TEMPLATE"]);
 
@@ -40,7 +40,7 @@ const Format = (() => {
 
   // Für Reiternamen: nur der Text, eine Zeile pro Block
   function toText(html) {
-    const lines = html.replace(/(<\/(?:b|i|u|s|strong|em|strike)>|[^>])(?=<(?:div|p|pre|h\d)\b)/gi, "$1\n").replace(/<(br|\/div|\/p|\/h\d|\/li|\/pre|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
+    const lines = html.replace(/<\/t[dh]>/gi, " ").replace(/<\/tr>/gi, "\n").replace(/(<\/(?:b|i|u|s|strong|em|strike)>|[^>])(?=<(?:div|p|pre|h\d)\b)/gi, "$1\n").replace(/<(br|\/div|\/p|\/h\d|\/li|\/pre|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
     return new DOMParser().parseFromString(lines, "text/html").body.textContent.replace(/\u00a0/g, " ");
   }
 
@@ -60,11 +60,25 @@ const Format = (() => {
       list = tag;
     };
     let code = null; // Zeilen eines ```-Blocks
+    let rows = []; // Zeilen einer Tabelle
+    const table = () => {
+      if (!rows.length) return;
+      const cell = (text) => `<td>${inline(text.trim().replace(/\\\|/g, "|")) || "<br>"}</td>`;
+      html += `<table><tbody>${rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table>`;
+      rows = [];
+    };
     for (const line of markdown.replace(/\r/g, "").split("\n")) {
       let m;
+      if (!code && /^\|.*\|\s*$/.test(line)) {
+        open("");
+        if (!/^\|(\s*:?-+:?\s*\|)+\s*$/.test(line)) rows.push(line.trim().slice(1, -1).split(/(?<!\\)\|/));
+        continue;
+      }
+      table();
       if (/^```/.test(line)) {
         open("");
-        if (code) html += `<pre>${escape(code.join("\n"))}</pre>`;
+        table();
+    if (code) html += `<pre>${escape(code.join("\n"))}</pre>`;
         code = code ? null : [];
       } else if (code) {
         code.push(line);
@@ -84,6 +98,7 @@ const Format = (() => {
       }
     }
     open("");
+    table();
     if (code) html += `<pre>${escape(code.join("\n"))}</pre>`;
     return html;
   }
@@ -94,6 +109,13 @@ const Format = (() => {
     const convert = (node) => {
       if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/\u00a0/g, " ");
       const tag = node.tagName;
+      if (tag === "TABLE") {
+        const rows = [...node.querySelectorAll("tr")].map((tr) => [...tr.children]
+          .map((td) => [...td.childNodes].map(convert).join("").replace(/\n+/g, " ").trim().replace(/\|/g, "\\|")));
+        if (!rows.length) return "";
+        const line = (cells) => `| ${cells.join(" | ")} |`;
+        return `\n${[line(rows[0]), line(rows[0].map(() => "---")), ...rows.slice(1).map(line)].join("\n")}\n`;
+      }
       if (tag === "BR") return node.nextSibling ? "\n" : "";
       if (tag === "PRE") {
         const { text } = Code.read(node);

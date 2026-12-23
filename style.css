@@ -23,14 +23,11 @@ body {
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  background: color-mix(in srgb, #000 18%, var(--bg));
+  background: light-dark(#f1f1ef, #222222);
   color: var(--muted);
   font-size: 13px;
 }
 
-@media (prefers-color-scheme: light) {
-  #sidebar { background: color-mix(in srgb, #000 4%, var(--bg)); }
-}
 
 .side-head { display: flex; align-items: center; justify-content: space-between; }
 .side-head strong { color: var(--text); padding-left: 8px; }
@@ -222,13 +219,10 @@ dialog p { color: var(--muted); }
   margin: 8px 0;
   padding: 32px 14px 12px;
   border-radius: 8px;
-  background: color-mix(in srgb, #000 22%, var(--bg));
+  background: light-dark(#f1f1ef, #202020);
   font: inherit;
   white-space: pre-wrap;
   tab-size: 2;
-}
-@media (prefers-color-scheme: light) {
-  .editor pre { background: color-mix(in srgb, #000 5%, var(--bg)); }
 }
 .editor pre::after {
   content: attr(data-lang);
@@ -280,3 +274,36 @@ header { padding-top: 10px; }
 .editor { font-family: var(--editor-font, inherit), system-ui, sans-serif; }
 .editor pre { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
 .editor a { color: light-dark(#1d5fbf, #82aaff); text-underline-offset: 3px; }
+
+#size { height: 34px; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 13px; }
+.editor { font-size: var(--editor-size, 15px); }
+
+#menu {
+  position: fixed;
+  inset: auto 12px 40px auto;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+#menu button { display: block; width: 100%; text-align: left; padding: 6px 10px; }
+#menu hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 15%, transparent); margin: 4px 0; }
+#menubutton { font-size: 18px; line-height: 1; }
+
+#tabs button.folder { margin-top: 6px; color: var(--folder); font-weight: bold; }
+#tabs button.in-folder { padding-left: 22px; }
+#tabs button.folded:not([aria-selected="true"]) { display: none; }
+
+.editor table { border-collapse: collapse; margin: 8px 0; max-width: 100%; }
+.editor td, .editor th { min-width: 12ch; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); vertical-align: top; }
+
+details { margin: 6px 0; }
+details pre { white-space: pre-wrap; color: var(--muted); font: inherit; max-height: 200px; overflow: auto; }
+
+body.popup { display: block; width: 340px; height: auto; padding: 10px; }
+.popup textarea { width: 100%; height: 130px; padding: 8px; border: 1px solid var(--muted); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.popup .row span { margin-right: auto; color: var(--muted); font-size: 12px; }
+.popup #add { margin-left: auto; }

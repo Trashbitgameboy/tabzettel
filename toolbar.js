@@ -63,6 +63,7 @@
   }
 
   const actions = {
+    table: () => Features.table(),
     link: () => Extras.link(),
     code,
     undo: () => run("undo"),
@@ -105,6 +106,7 @@
       tasks: !!closest("ul.tasks"),
       code: !!closest("pre"),
       link: !!closest("a"),
+      table: !!closest("table"),
     };
     for (const [name, on] of Object.entries(pressed)) {
       toolbar.querySelector(`[data-action="${name}"]`).setAttribute("aria-pressed", on);
@@ -130,7 +132,7 @@
     "*": actions.bullets, "1.": actions.numbers, "[]": actions.tasks, "```": actions.code };
   const main = document.getElementById("editors");
   main.addEventListener("keydown", (e) => {
-    if (e.key !== " " || !getSelection().isCollapsed || closest("li, h1, h2, h3, pre")) return;
+    if (e.key !== " " || !getSelection().isCollapsed || closest("li, h1, h2, h3, pre, td")) return;
     const caret = getSelection().getRangeAt(0);
     const block = closest(".editor > div") ?? editor();
     const before = document.createRange();
@@ -150,7 +152,7 @@
     e.preventDefault();
     const text = e.clipboardData.getData("text/plain").replace(/\r/g, "");
     // Erkannter Code wird zum Block (Strg+Z macht das rückgängig).
-    if (!closest("pre, li, h1, h2, h3") && Code.looksLikeCode(text)) Code.insert(text.replace(/\n+$/, ""));
+    if (!closest("pre, li, h1, h2, h3, td") && Code.looksLikeCode(text)) Code.insert(text.replace(/\n+$/, ""));
     else run("insertText", text);
   });
   main.addEventListener("drop", (e) => e.preventDefault());

@@ -183,6 +183,8 @@ function apply(other) {
       editor.remove();
       editors.delete(id);
     } else if (Format.clean(editor.innerHTML) !== content(note)) {
+      const old = before.notes.find((n) => n.id === id);
+      if (old) Features.record(old, true);
       const caret = caretOf(editor);
       show(editor, note);
       placeCaret(editor, caret);
@@ -213,6 +215,7 @@ function editorFor(note) {
       const html = Format.clean(editor.innerHTML);
       editor.classList.toggle("empty", !html);
       if (current.html && html === current.text) return;
+      Features.record(current);
       touch(current);
       current.text = html;
       current.html = true;
@@ -257,6 +260,7 @@ function renderTabs() {
     Extras.decorate(tab, note);
     return tab;
   }));
+  Features.group();
 }
 
 function rename(tab, id) {
@@ -372,4 +376,5 @@ if (window.self !== window.top) $("export").hidden = true;
   await Extras.loadSettings();
   store.watch((other) => { if (apply(other)) saveLocal(); }, sync);
   await sync();
+  Features.start();
 })();

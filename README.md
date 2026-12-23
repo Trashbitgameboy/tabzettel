@@ -15,8 +15,16 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.9.1)
+## Funktionen (0.10.0)
 
+- Verlauf: frühere Stände je Notiz wiederherstellen (je Gerät)
+- Übersicht aller offenen Aufgaben
+- Ordner in der Seitenleiste
+- Tabellen (Tab springt weiter)
+- Erinnerungen als Meldung (je Gerät)
+- Schriftgröße und Design (Automatisch, Hell, Dunkel)
+- Schnellnotiz über das Symbol in der Browser-Leiste (Alt+Umschalt+N)
+- Seltenere Aktionen im Menü ⋯
 - Code-Blöcke so groß wie ihr Inhalt, mit **Kopieren** oben rechts
 - Links mit eigenem Text (Knopf oder Strg+K); Adresse auf markierten Text einfügen verlinkt ihn
 - Schriftart wählbar (Auswahlfeld in der Werkzeugleiste, je Gerät)

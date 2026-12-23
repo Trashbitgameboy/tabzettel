@@ -37,7 +37,7 @@ const Extras = (() => {
 
   // ---------- Reihenfolge, Anheften, Einstellungen (werden synchronisiert) ----------
 
-  let settings = { order: [], pinned: [], ticketUrl: "" };
+  let settings = { order: [], pinned: [], folders: {}, ticketUrl: "" };
 
   async function loadSettings() {
     try {
@@ -62,7 +62,8 @@ const Extras = (() => {
       const index = settings.order.indexOf(note.id);
       return (settings.pinned.includes(note.id) ? 0 : 1e6) + (index < 0 ? 1e5 : index);
     };
-    return [...list].sort((a, b) => rank(a) - rank(b));
+    const folder = (note) => (settings.pinned.includes(note.id) ? "" : settings.folders?.[note.id] ?? "");
+    return [...list].sort((a, b) => folder(a).localeCompare(folder(b), "de") || rank(a) - rank(b));
   }
 
   function refreshTabs() {
@@ -81,8 +82,12 @@ const Extras = (() => {
     ids.splice(ids.indexOf(targetId) + (after ? 1 : 0), 0, id);
     const pinned = settings.pinned.filter((p) => p !== id);
     if (settings.pinned.includes(targetId)) pinned.push(id);
+    const folders = { ...settings.folders };
+    if (folders[targetId]) folders[id] = folders[targetId];
+    else delete folders[id];
     settings.order = ids;
     settings.pinned = pinned;
+    settings.folders = folders;
     saveSettings();
     refreshTabs();
   }
@@ -93,7 +98,7 @@ const Extras = (() => {
     return e.clientY > box.top + box.height / 2;
   };
   const clearMarks = () => {
-    for (const tab of el("tabs").children) tab.classList.remove("drop-before", "drop-after", "dragging");
+    for (const tab of el("tabs").querySelectorAll("[data-id]")) tab.classList.remove("drop-before", "drop-after", "dragging");
   };
 
   function decorate(tab, note) {
@@ -573,5 +578,5 @@ const Extras = (() => {
     });
   }
 
-  return { link, sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
+  return { node, openDialog, closeDialog: () => dialog.close(), getSettings: () => settings, saveSettings, refreshTabs, link, sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
 })();

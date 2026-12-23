@@ -31,6 +31,15 @@
         <option>Georgia</option>
         <option>Times New Roman</option>
       </select>
+      <select id="size" title="Schriftgr&#246;&#223;e" aria-label="Schriftgr&#246;&#223;e">
+        <option value="13">13 px</option>
+        <option value="14">14 px</option>
+        <option value="15">15 px</option>
+        <option value="16">16 px</option>
+        <option value="18">18 px</option>
+        <option value="20">20 px</option>
+        <option value="22">22 px</option>
+      </select>
       <span class="sep"></span>
       <button type="button" data-action="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)">↶</button>
       <button type="button" data-action="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen (Strg+Y)">↷</button>
@@ -47,6 +56,7 @@
       <button type="button" data-action="bullets" title="Aufzählung (- )" aria-label="Aufzählung (- )">•≡</button>
       <button type="button" data-action="numbers" title="Nummerierung (1. )" aria-label="Nummerierung (1. )">1.</button>
       <button type="button" data-action="tasks" title="Checkliste ([] )" aria-label="Checkliste ([] )">☑</button>
+      <button type="button" data-action="table" title="Tabelle" aria-label="Tabelle">&#8862;</button>
       <button type="button" data-action="link" title="Link (Strg+K)" aria-label="Link">&#128279;</button>
       <button type="button" data-action="code" title="Code-Block (``` )" aria-label="Code-Block">&lt;/&gt;</button>
       <span class="sep"></span>
@@ -58,17 +68,27 @@
     <span id="status" role="status"></span>
     <button id="update" type="button" hidden></button>
     <button id="search" type="button" title="Strg+Umschalt+F" disabled>Suche</button>
+    <button id="tasks" type="button" disabled>Aufgaben</button>
     <button id="templates" type="button" disabled>Vorlagen</button>
     <button id="pin" type="button" disabled>Anheften</button>
-    <button id="blur" type="button" title="Alt+B" disabled>Sichtschutz</button>
-    <button id="trash" type="button" disabled>Papierkorb</button>
-    <button id="settings" type="button" disabled>Einstellungen</button>
-    <span class="sep"></span>
-    <button id="delete" type="button" disabled>Notiz löschen</button>
-    <button id="copy" type="button" disabled>Alles kopieren</button>
-    <button id="import" type="button" disabled>Importieren</button>
-    <button id="export" type="button" disabled>Exportieren</button>
-    <button id="backup" type="button" disabled>Alles sichern</button>
+    <button id="menubutton" type="button" popovertarget="menu" title="Mehr" aria-label="Mehr" disabled>&#8943;</button>
+    <div id="menu" popover>
+      <button id="folder" type="button" disabled>In Ordner verschieben</button>
+      <button id="history" type="button" disabled>Verlauf</button>
+      <button id="remind" type="button" disabled>Erinnerung</button>
+      <hr>
+      <button id="copy" type="button" disabled>Alles kopieren</button>
+      <button id="import" type="button" disabled>Importieren</button>
+      <button id="export" type="button" disabled>Exportieren</button>
+      <button id="backup" type="button" disabled>Alles sichern</button>
+      <hr>
+      <button id="delete" type="button" disabled>Notiz l&#246;schen</button>
+      <button id="trash" type="button" disabled>Papierkorb</button>
+      <hr>
+      <button id="blur" type="button" disabled>Sichtschutz</button>
+      <button id="theme" type="button" disabled>Design</button>
+      <button id="settings" type="button" disabled>Einstellungen</button>
+    </div>
     <input id="file" type="file" multiple accept=".md,.txt,.json,text/plain,text/markdown,application/json" hidden>
   </footer>
   </div>
@@ -80,6 +100,7 @@
   <script src="sync.js"></script>
   <script src="extras.js"></script>
   <script src="code.js"></script>
+  <script src="features.js"></script>
   <script src="app.js"></script>
   <script src="update.js"></script>
   <script src="toolbar.js"></script>
