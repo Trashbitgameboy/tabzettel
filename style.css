@@ -17,9 +17,53 @@ body {
   font: 15px/1.6 Consolas, "Cascadia Mono", ui-monospace, monospace;
 }
 
-textarea {
+header {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+#tabs button, #tabs input {
+  flex: none;
+  white-space: nowrap;
+  padding: 4px 12px;
+}
+
+#tabs button[aria-selected="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+#tabs input {
+  width: 24ch;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+main {
   flex: 1;
+  min-height: 0;
+}
+
+textarea[hidden], button[hidden] { display: none; }
+
+textarea {
+  display: block;
   width: 100%;
+  height: 100%;
   padding: 40px clamp(20px, 8vw, 160px);
   border: 0;
   outline: 0;

@@ -4,17 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blatt</title>
-  <meta name="claude:search" content="Blatt ist ein schlichter Texteditor für Notizen. Man schreibt oder fügt Text ein, er wird automatisch im Browser gespeichert und lässt sich kopieren oder importieren.">
+  <meta name="claude:search" content="Blatt ist ein schlichter Texteditor für Notizen. Man schreibt oder fügt Text in mehrere Notizen als Reiter ein, er wird automatisch im Browser gespeichert und lässt sich kopieren oder importieren.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <textarea id="blatt" aria-label="Notiz" placeholder="Einfach losschreiben …" spellcheck="false" readonly autofocus></textarea>
+  <header>
+    <div id="tabs" role="tablist" aria-label="Notizen"></div>
+    <button id="new" type="button" title="Neue Notiz" aria-label="Neue Notiz" disabled>+</button>
+  </header>
+  <main id="editors"></main>
   <footer>
     <span id="status" role="status"></span>
-    <button id="copy" type="button">Alles kopieren</button>
-    <button id="import" type="button">Importieren</button>
-    <button id="export" type="button">Exportieren</button>
-    <input id="file" type="file" accept=".md,.txt,text/plain,text/markdown" hidden>
+    <button id="delete" type="button" disabled>Notiz löschen</button>
+    <button id="copy" type="button" disabled>Alles kopieren</button>
+    <button id="import" type="button" disabled>Importieren</button>
+    <button id="export" type="button" disabled>Exportieren</button>
+    <input id="file" type="file" multiple accept=".md,.txt,text/plain,text/markdown" hidden>
   </footer>
   <script src="app.js"></script>
 </body>

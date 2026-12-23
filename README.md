@@ -15,11 +15,14 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.1.0)
+## Funktionen (0.2.0)
 
 - Automatisches Speichern bei jeder Eingabe, lokal im Browser
+- Mehrere Notizen als Reiter: **+** legt eine neue an, Doppelklick benennt um
+- Ohne eigenen Namen heißt ein Reiter wie die erste Zeile der Notiz
+- Löschen mit zweitem Klick zur Bestätigung (nicht rückgängig zu machen)
 - Eingefügter Text ist immer reiner Text
-- Alles kopieren, Importieren (`.md`, `.txt`, wird angehängt), Exportieren
+- Pro Notiz: alles kopieren und exportieren; Importieren (`.md`, `.txt`) legt neue Reiter an
 - Hell und Dunkel nach Systemeinstellung
 
 Die Notizen liegen nur lokal und werden nicht zwischen Geräten synchronisiert.
