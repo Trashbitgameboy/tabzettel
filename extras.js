@@ -72,25 +72,64 @@ const Extras = (() => {
     updatePin();
   }
 
+  // Verschiebt eine Notiz vor oder hinter eine andere. Sie übernimmt deren
+  // Zustand "angeheftet", sonst ließe sie sich nicht über die Grenze ziehen.
+  function move(id, targetId, after) {
+    const ids = sorted(notes).map((n) => n.id);
+    if (id === targetId || !ids.includes(id) || !ids.includes(targetId)) return;
+    ids.splice(ids.indexOf(id), 1);
+    ids.splice(ids.indexOf(targetId) + (after ? 1 : 0), 0, id);
+    const pinned = settings.pinned.filter((p) => p !== id);
+    if (settings.pinned.includes(targetId)) pinned.push(id);
+    settings.order = ids;
+    settings.pinned = pinned;
+    saveSettings();
+    refreshTabs();
+  }
+
+  // Obere Hälfte: davor, untere Hälfte: dahinter
+  const isAfter = (e, tab) => {
+    const box = tab.getBoundingClientRect();
+    return e.clientY > box.top + box.height / 2;
+  };
+  const clearMarks = () => {
+    for (const tab of el("tabs").children) tab.classList.remove("drop-before", "drop-after", "dragging");
+  };
+
   function decorate(tab, note) {
     tab.classList.toggle("pinned", settings.pinned.includes(note.id));
+    tab.title = "Ziehen oder Alt+Pfeil verschiebt, Doppelklick benennt um";
     tab.draggable = true;
-    tab.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/blatt-tab", note.id));
-    tab.addEventListener("dragover", (e) => e.preventDefault());
+    tab.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/blatt-tab", note.id);
+      e.dataTransfer.effectAllowed = "move";
+      tab.classList.add("dragging");
+    });
+    tab.addEventListener("dragend", clearMarks);
+    tab.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes("text/blatt-tab")) return;
+      e.preventDefault();
+      const after = isAfter(e, tab);
+      tab.classList.toggle("drop-before", !after);
+      tab.classList.toggle("drop-after", after);
+    });
+    tab.addEventListener("dragleave", () => tab.classList.remove("drop-before", "drop-after"));
     tab.addEventListener("drop", (e) => {
       e.preventDefault();
-      const moved = e.dataTransfer.getData("text/blatt-tab");
-      const ids = sorted(notes).map((n) => n.id);
-      const from = ids.indexOf(moved);
-      const to = ids.indexOf(note.id);
-      if (from < 0 || from === to) return;
-      ids.splice(to, 0, ...ids.splice(from, 1));
-      settings.order = ids;
-      saveSettings();
-      refreshTabs();
+      clearMarks();
+      move(e.dataTransfer.getData("text/blatt-tab"), note.id, isAfter(e, tab));
     });
   }
 
+  // Alt+Pfeil hoch/runter verschiebt die geöffnete Notiz.
+  addEventListener("keydown", (e) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!step || !e.altKey || e.ctrlKey || dialog.open) return;
+    e.preventDefault();
+    const ids = sorted(notes).map((n) => n.id);
+    const target = ids[ids.indexOf(activeId) + step];
+    if (target) move(activeId, target, step > 0);
+  });
   function updatePin() {
     el("pin").textContent = settings.pinned.includes(activeId) ? "Lösen" : "Anheften";
   }

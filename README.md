@@ -25,7 +25,7 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 - Strg+Klick öffnet Links und Ticketnummern (Adresse unter Einstellungen)
 - Kürzel `:heute:`, `:zeit:`, `:jetzt:`
 - Vorlagen, auch eigene (Reiter `Vorlage: Name`)
-- Reiter ziehen und anheften
+- Notizen in der Seitenleiste per Ziehen oder Alt+Pfeil hoch/runter verschieben, oder anheften
 - Alles sichern (.json) und über Importieren wiederherstellen
 - Sichtschutz (Alt+B)
 - Werkzeugleiste: Fett, Kursiv, Unterstrichen, Durchgestrichen, Überschriften, Listen, Checklisten

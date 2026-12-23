@@ -242,3 +242,11 @@ dialog p { color: var(--muted); }
 ::highlight(hl-title) { color: light-dark(#1d5fbf, #82aaff); }
 ::highlight(hl-builtin) { color: light-dark(#0f7b80, #89ddff); }
 ::highlight(hl-variable) { color: light-dark(#a1423a, #e8c07d); }
+#tabs button.drop-before { box-shadow: inset 0 2px 0 var(--text); }
+#tabs button.drop-after { box-shadow: inset 0 -2px 0 var(--text); }
+#tabs button.dragging { opacity: 0.4; }
+
+#toolbar { padding: 4px 10px; border-radius: 10px; font-size: 18px; }
+#toolbar button { min-width: 42px; height: 40px; }
+#toolbar .sep { height: 20px; }
+header { padding-top: 10px; }
