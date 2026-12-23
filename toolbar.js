@@ -63,6 +63,7 @@
   }
 
   const actions = {
+    link: () => Extras.link(),
     code,
     undo: () => run("undo"),
     redo: () => run("redo"),
@@ -103,6 +104,7 @@
       numbers: !!closest("ol"),
       tasks: !!closest("ul.tasks"),
       code: !!closest("pre"),
+      link: !!closest("a"),
     };
     for (const [name, on] of Object.entries(pressed)) {
       toolbar.querySelector(`[data-action="${name}"]`).setAttribute("aria-pressed", on);

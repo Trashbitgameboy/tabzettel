@@ -2,7 +2,8 @@
 
 // Formatierter Text wird als schlichtes HTML mit wenigen erlaubten Elementen gespeichert.
 const Format = (() => {
-  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI", "PRE"]);
+  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI", "PRE", "A"]);
+  const SAFE_URL = /^(https?:\/\/|mailto:)/i; // nie javascript: oder Ähnliches
   const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "TEMPLATE"]);
 
   const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -18,13 +19,15 @@ const Format = (() => {
           continue;
         }
         walk(node);
-        if (!ALLOWED.has(node.tagName)) {
+        const deadLink = node.tagName === "A" && !SAFE_URL.test(node.getAttribute("href") ?? "");
+        if (!ALLOWED.has(node.tagName) || deadLink) {
           node.replaceWith(...node.childNodes);
           continue;
         }
         for (const { name } of [...node.attributes]) {
           const keep = (node.tagName === "UL" && name === "class" && node.className === "tasks")
-            || (node.tagName === "LI" && name === "data-done");
+            || (node.tagName === "LI" && name === "data-done")
+            || (node.tagName === "A" && name === "href" && SAFE_URL.test(node.getAttribute("href")));
           if (!keep) node.removeAttribute(name);
         }
       }
@@ -42,6 +45,7 @@ const Format = (() => {
   }
 
   const inline = (text) => escape(text)
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g, (_, label, url) => `<a href="${url.replace(/"/g, "%22")}">${label}</a>`)
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
     .replace(/~~(.+?)~~/g, "<s>$1</s>")
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
@@ -96,6 +100,10 @@ const Format = (() => {
         return `\n\`\`\`${Code.detect(text).language ?? ""}\n${text.replace(/\n$/, "")}\n\`\`\`\n`;
       }
       const inner = [...node.childNodes].map(convert).join("");
+      if (tag === "A" && node.hasAttribute("href")) {
+        const url = node.getAttribute("href");
+        return inner === url ? url : `[${inner}](${url.replace(/\)/g, "%29")})`;
+      }
       if (marks[tag]) return inner ? marks[tag] + inner + marks[tag] : "";
       if (/^H[1-3]$/.test(tag)) return `\n${"#".repeat(tag[1])} ${inner}\n`;
       if (tag === "LI") {
@@ -117,5 +125,5 @@ const Format = (() => {
     return out.replace(/^\n/, "").replace(/\n$/, "");
   }
 
-  return { clean, fromPlain, fromMarkdown, toMarkdown, toText };
+  return { SAFE_URL, escape, clean, fromPlain, fromMarkdown, toMarkdown, toText };
 })();

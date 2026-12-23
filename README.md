@@ -15,8 +15,9 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.8.0)
+## Funktionen (0.9.0)
 
+- Links mit eigenem Text (Knopf oder Strg+K); Adresse auf markierten Text einfügen verlinkt ihn
 - Schriftart wählbar (Auswahlfeld in der Werkzeugleiste, je Gerät)
 - Code-Blöcke mit erkannter Sprache und Syntaxfarben (Knopf `</>`, ``` ` ```, Strg+Enter verlässt den Block)
 - Hinweis mit Knopf, wenn eine neue Version im Ordner liegt

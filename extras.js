@@ -367,6 +367,12 @@ const Extras = (() => {
 
   el("editors").addEventListener("click", (e) => {
     if (!e.ctrlKey && !e.metaKey) return;
+    const anchor = e.target.closest("a[href]");
+    if (anchor) {
+      e.preventDefault();
+      if (Format.SAFE_URL.test(anchor.getAttribute("href"))) window.open(anchor.href, "_blank", "noopener");
+      return;
+    }
     const caret = document.caretRangeFromPoint(e.clientX, e.clientY);
     const part = caret?.startContainer;
     if (part?.nodeType !== Node.TEXT_NODE) return;
@@ -377,6 +383,97 @@ const Extras = (() => {
     const url = address(match[0]);
     if (url) window.open(url, "_blank", "noopener");
     else status("Für Ticketnummern erst unter „Einstellungen“ die Adresse eintragen");
+  });
+
+  // ---------- Links mit eigenem Text (Knopf oder Strg+K) ----------
+
+  const fullUrl = (value) => {
+    const url = value.trim();
+    if (!url || Format.SAFE_URL.test(url)) return url;
+    if (/^[a-z][\w+.-]*:(?!\d)/i.test(url)) return null; // andere Art von Adresse
+    return /^[^\s@\/]+@[^\s@\/]+$/.test(url) ? `mailto:${url}` : `https://${url}`;
+  };
+
+  function insertLink(range, url, text, existing) {
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (existing) {
+      // Erst den alten Link auflösen, sonst bleibt er am neuen Text hängen.
+      selection.selectAllChildren(existing);
+      document.execCommand("unlink");
+    }
+    document.execCommand("insertHTML", false, url
+      ? `<a href="${Format.escape(url).replace(/"/g, "&quot;")}">${Format.escape(text || url)}</a>`
+      : Format.escape(text));
+  }
+
+  function link() {
+    const editor = editorFor(active());
+    const selection = getSelection();
+    let range = editor.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    }
+    const start = range.startContainer;
+    const existing = (start.nodeType === Node.TEXT_NODE ? start.parentElement : start).closest("a[href]");
+    if (existing) range.selectNode(existing);
+
+    const field = (label, value, placeholder) => {
+      const wrapper = node("label", label);
+      const input = node("input");
+      Object.assign(input, { value, placeholder, autocomplete: "off" });
+      wrapper.append(input);
+      return [wrapper, input];
+    };
+    const [textLabel, text] = field("Text", existing?.textContent ?? range.toString(), "z. B. Ticketsystem");
+    const [urlLabel, url] = field("Adresse", existing?.getAttribute("href") ?? "", "https://…");
+    const hint = node("p", existing ? "Leere Adresse entfernt den Link." : "Strg+Klick öffnet den Link.");
+    const apply = () => {
+      const target = fullUrl(url.value);
+      if (target === null || (!target && !existing)) {
+        hint.textContent = "Bitte eine Web- oder E-Mail-Adresse eintragen.";
+        return;
+      }
+      dialog.close();
+      editor.focus();
+      insertLink(range, target, text.value, existing);
+    };
+    for (const input of [text, url]) {
+      input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        apply();
+      });
+    }
+    openDialog(existing ? "Link ändern" : "Link einfügen", textLabel, urlLabel, hint, node("button", "Übernehmen", apply));
+    (text.value ? url : text).focus();
+  }
+
+  addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== "KeyK" || dialog.open) return;
+    e.preventDefault();
+    link();
+  });
+
+  // Adresse auf markierten Text einfügen macht daraus einen Link.
+  el("editors").addEventListener("paste", (e) => {
+    const url = e.clipboardData.getData("text/plain").trim();
+    const selection = getSelection();
+    if (selection.isCollapsed || !/^https?:\/\/\S+$/i.test(url)) return;
+    const range = selection.getRangeAt(0);
+    if (range.startContainer !== range.endContainer) return;
+    e.preventDefault();
+    e.stopPropagation();
+    insertLink(range.cloneRange(), url, range.toString());
+  }, true);
+
+  // Ziel des Links unter der Maus unten anzeigen
+  el("editors").addEventListener("mouseover", (e) => {
+    const anchor = e.target.closest("a[href]");
+    if (anchor) status(`Strg+Klick öffnet ${anchor.getAttribute("href")}`);
   });
 
   // ---------- Alles sichern und wiederherstellen ----------
@@ -476,5 +573,5 @@ const Extras = (() => {
     });
   }
 
-  return { sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
+  return { link, sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
 })();
