@@ -134,5 +134,22 @@ const Code = (() => {
     }
   });
 
+  // "Kopieren" oben rechts ist nur gezeichnet (CSS), damit es nie im Notiztext landet.
+  main.addEventListener("mousedown", async (e) => {
+    const pre = e.target.closest("pre");
+    if (!pre || e.button !== 0) return;
+    const box = pre.getBoundingClientRect();
+    if (e.clientY > box.top + 30 || e.clientX < box.right - 100) return;
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(read(pre).text.replace(/\n$/, ""));
+      pre.dataset.copied = "1";
+      setTimeout(() => delete pre.dataset.copied, 1500);
+    } catch {
+      getSelection().selectAllChildren(pre);
+      status("Markiert – jetzt Strg+C drücken");
+    }
+  });
+
   return { insert, looksLikeCode, read, detect };
 })();
