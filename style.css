@@ -214,3 +214,31 @@ dialog input {
 dialog p { color: var(--muted); }
 .dialog-head, .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .dialog-head strong, .row span { margin-right: auto; }
+.editor pre {
+  position: relative;
+  margin: 8px 0;
+  padding: 26px 14px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #000 22%, var(--bg));
+  font: inherit;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+@media (prefers-color-scheme: light) {
+  .editor pre { background: color-mix(in srgb, #000 5%, var(--bg)); }
+}
+.editor pre::after {
+  content: attr(data-lang);
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+::highlight(hl-keyword) { color: light-dark(#8a2da5, #c792ea); }
+::highlight(hl-string) { color: light-dark(#2f7d32, #a5d6a7); }
+::highlight(hl-number) { color: light-dark(#b45309, #f5a97f); }
+::highlight(hl-comment) { color: light-dark(#8a8a8a, #7f848e); }
+::highlight(hl-title) { color: light-dark(#1d5fbf, #82aaff); }
+::highlight(hl-builtin) { color: light-dark(#0f7b80, #89ddff); }
+::highlight(hl-variable) { color: light-dark(#a1423a, #e8c07d); }

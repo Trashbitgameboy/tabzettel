@@ -35,7 +35,35 @@
     changed();
   }
 
+  // Markierung oder aktuelle Zeile zum Code-Block machen, oder zurück zu Text
+  function code() {
+    const pre = closest("pre");
+    const selection = getSelection();
+    if (pre) {
+      const { text } = Code.read(pre);
+      selection.selectAllChildren(pre);
+      const range = document.createRange();
+      range.selectNode(pre);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      run("insertHTML", Format.fromPlain(text) || "<div><br></div>");
+      return;
+    }
+    if (selection.isCollapsed) {
+      const block = closest(".editor > div");
+      if (block?.textContent) selection.selectAllChildren(block);
+    }
+    Code.insert(selection.toString());
+    // Schreibmarke in den neuen Block setzen
+    const added = closest("pre") ?? closest(".editor > *")?.previousElementSibling;
+    if (added?.closest("pre")) {
+      selection.selectAllChildren(added);
+      selection.collapseToEnd();
+    }
+  }
+
   const actions = {
+    code,
     undo: () => run("undo"),
     redo: () => run("redo"),
     bold: () => run("bold"),
@@ -74,6 +102,7 @@
       bullets: !!closest("ul:not(.tasks)"),
       numbers: !!closest("ol"),
       tasks: !!closest("ul.tasks"),
+      code: !!closest("pre"),
     };
     for (const [name, on] of Object.entries(pressed)) {
       toolbar.querySelector(`[data-action="${name}"]`).setAttribute("aria-pressed", on);
@@ -91,12 +120,13 @@
   });
   document.addEventListener("selectionchange", update);
 
+  // "``` " beginnt einen Code-Block.
   // "# ", "## ", "- ", "1. ", "[] " am Zeilenanfang
   const shortcuts = { "#": actions.h1, "##": actions.h2, "###": actions.h3, "-": actions.bullets,
-    "*": actions.bullets, "1.": actions.numbers, "[]": actions.tasks };
+    "*": actions.bullets, "1.": actions.numbers, "[]": actions.tasks, "```": actions.code };
   const main = document.getElementById("editors");
   main.addEventListener("keydown", (e) => {
-    if (e.key !== " " || !getSelection().isCollapsed || closest("li, h1, h2, h3")) return;
+    if (e.key !== " " || !getSelection().isCollapsed || closest("li, h1, h2, h3, pre")) return;
     const caret = getSelection().getRangeAt(0);
     const block = closest(".editor > div") ?? editor();
     const before = document.createRange();
@@ -114,7 +144,10 @@
   // Eingefügt wird immer reiner Text.
   main.addEventListener("paste", (e) => {
     e.preventDefault();
-    run("insertText", e.clipboardData.getData("text/plain").replace(/\r/g, ""));
+    const text = e.clipboardData.getData("text/plain").replace(/\r/g, "");
+    // Erkannter Code wird zum Block (Strg+Z macht das rückgängig).
+    if (!closest("pre, li, h1, h2, h3") && Code.looksLikeCode(text)) Code.insert(text.replace(/\n+$/, ""));
+    else run("insertText", text);
   });
   main.addEventListener("drop", (e) => e.preventDefault());
 

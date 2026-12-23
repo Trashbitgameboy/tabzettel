@@ -15,8 +15,10 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Blatt auf **Neu lade
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.6.0)
+## Funktionen (0.7.0)
 
+- Code-Blöcke mit erkannter Sprache und Syntaxfarben (Knopf `</>`, ``` ` ```, Strg+Enter verlässt den Block)
+- Hinweis mit Knopf, wenn eine neue Version im Ordner liegt
 - Notizen in einer Seitenleiste links, ein- und ausklappbar (Alt+S)
 - Suche über alle Reiter (Strg+Umschalt+F)
 - Papierkorb: 30 Tage wiederherstellbar, je Gerät
@@ -47,3 +49,12 @@ Wird die Erweiterung entfernt, sind sie weg: vorher exportieren.
 1. Auf jedem Gerät diesen Ordner holen (z. B. `git clone`) und wie oben laden.
 2. `brave://settings/braveSync`: Geräte verbinden und **Erweiterungen** einschalten.
 3. Test: auf Gerät A etwas schreiben und kurz warten, dann auf Gerät B einen neuen Tab öffnen.
+
+## Updates
+
+Im per `git clone` geholten Ordner `update.cmd` starten (oder einmal `update-automatisch.cmd`, dann stündlich).
+Blatt zeigt unten **Update – jetzt neu laden**.
+
+Wer Blatt aus einem ZIP geladen hat, ersetzt die Dateien im Ordner durch die aus dem neuen Release.
+
+Syntaxfarben: highlight.js 11.11.1 (BSD-3-Clause, siehe `vendor/LICENSE`).

@@ -2,7 +2,7 @@
 
 // Formatierter Text wird als schlichtes HTML mit wenigen erlaubten Elementen gespeichert.
 const Format = (() => {
-  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI"]);
+  const ALLOWED = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "H1", "H2", "H3", "UL", "OL", "LI", "PRE"]);
   const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "TEMPLATE"]);
 
   const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -37,7 +37,7 @@ const Format = (() => {
 
   // Für Reiternamen: nur der Text, eine Zeile pro Block
   function toText(html) {
-    const lines = html.replace(/<(br|\/div|\/p|\/h\d|\/li|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
+    const lines = html.replace(/(<\/(?:b|i|u|s|strong|em|strike)>|[^>])(?=<(?:div|p|pre|h\d)\b)/gi, "$1\n").replace(/<(br|\/div|\/p|\/h\d|\/li|\/pre|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
     return new DOMParser().parseFromString(lines, "text/html").body.textContent.replace(/\u00a0/g, " ");
   }
 
@@ -55,9 +55,16 @@ const Format = (() => {
       if (tag) html += `<${tag}>`;
       list = tag;
     };
+    let code = null; // Zeilen eines ```-Blocks
     for (const line of markdown.replace(/\r/g, "").split("\n")) {
       let m;
-      if ((m = line.match(/^\s*(?:[-*] )?\[([ xX]?)\] (.*)$/))) {
+      if (/^```/.test(line)) {
+        open("");
+        if (code) html += `<pre>${escape(code.join("\n"))}</pre>`;
+        code = code ? null : [];
+      } else if (code) {
+        code.push(line);
+      } else if ((m = line.match(/^\s*(?:[-*] )?\[([ xX]?)\] (.*)$/))) {
         open('ul class="tasks"');
         html += `<li${m[1].trim() ? ' data-done=""' : ""}>${inline(m[2])}</li>`;
       } else if ((m = line.match(/^\s*[-*] (.*)$/))) {
@@ -73,6 +80,7 @@ const Format = (() => {
       }
     }
     open("");
+    if (code) html += `<pre>${escape(code.join("\n"))}</pre>`;
     return html;
   }
 
@@ -83,6 +91,10 @@ const Format = (() => {
       if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/\u00a0/g, " ");
       const tag = node.tagName;
       if (tag === "BR") return node.nextSibling ? "\n" : "";
+      if (tag === "PRE") {
+        const { text } = Code.read(node);
+        return `\n\`\`\`${Code.detect(text).language ?? ""}\n${text.replace(/\n$/, "")}\n\`\`\`\n`;
+      }
       const inner = [...node.childNodes].map(convert).join("");
       if (marks[tag]) return inner ? marks[tag] + inner + marks[tag] : "";
       if (/^H[1-3]$/.test(tag)) return `\n${"#".repeat(tag[1])} ${inner}\n`;

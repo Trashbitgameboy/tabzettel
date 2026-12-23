@@ -136,24 +136,18 @@ function sync() {
       const remote = Sync.unpack(stored);
       if (apply(remote)) await saveLocal();
 
-      const sent = notes.map((n) => [n, n.updated]);
       const items = Sync.pack({ notes, deleted });
       const blocked = (key) => remote.incomplete.some((id) => key === `n.${id}` || key.startsWith(`c.${id}.`));
       const changed = Object.fromEntries(Object.entries(items).filter(
         ([key, value]) => !blocked(key) && !same(value, stored[key])));
       const stale = Object.keys(stored).filter((key) => /^(n\.|c\.|deleted$)/.test(key) && !(key in items) && !blocked(key));
+      if (notes.some((n) => n.dirty)) {
+        for (const note of notes) note.dirty = false;
+        await saveLocal();
+      }
       // Erst entfernen, damit Platz frei wird.
       if (stale.length) await chrome.storage.sync.remove(stale);
       if (Object.keys(changed).length) await chrome.storage.sync.set(changed);
-
-      let cleaned = false;
-      for (const [note, updated] of sent) {
-        if (note.dirty && note.updated === updated && `n.${note.id}` in items) {
-          note.dirty = false;
-          cleaned = true;
-        }
-      }
-      if (cleaned) await saveLocal();
     } catch (error) {
       status(/quota|MAX_/i.test(error?.message)
         ? "Gespeichert, aber NICHT synchronisiert – Sync-Speicher voll oder zu viele Änderungen"
