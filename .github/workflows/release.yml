@@ -1,0 +1,37 @@
+name: Release
+
+# Legt zu jedem Versions-Tag (v1.2.3) ein GitHub-Release mit ZIP an.
+# Von Hand startbar für Tags, die es schon gibt.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Vorhandener Tag, z. B. v0.13.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version prüfen, ZIP bauen, Release anlegen
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          git rev-parse --verify "refs/tags/$TAG" > /dev/null
+          test "$(git show "refs/tags/$TAG:manifest.json" | jq -r .version)" = "$version"
+          zip="tabzettel-$version.zip"
+          git archive --format=zip --prefix=tabzettel/ -o "$zip" "refs/tags/$TAG"
+          notes=".github/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then args=(--notes-file "$notes"); else args=(--generate-notes); fi
+          gh release create "$TAG" "$zip" --verify-tag --title "Tabzettel $version" "${args[@]}"
