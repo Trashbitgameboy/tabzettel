@@ -13,7 +13,7 @@ const Skins = (() => {
   const HUES = { 195: "Türkis", 150: "Grün", 110: "Oliv", 75: "Gelb", 45: "Orange", 20: "Rot", 330: "Rosa", 300: "Violett", 255: "Blau" };
   const toolbar = el("toolbar");
 
-  // Liniensymbole für die neuen Skins; Klassisch behält seine Zeichen.
+  // Einheitliche, minimalistische Liniensymbole für alle Skins.
   const ICONS = {
     undo: "M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3",
     redo: "m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3",
@@ -23,11 +23,12 @@ const Skins = (() => {
     table: "M4 5h16v14H4zM4 11h16M12 5v14",
     link: "M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17",
     code: "m8 7-5 5 5 5M16 7l5 5-5 5",
+    clear: "M4 7V4h16v3M12 4v16M9 20h6M5 19 19 5",
   };
-  const symbols = Object.keys(ICONS).map((name) => {
-    const button = toolbar.querySelector(`[data-action="${name}"]`);
-    return { button, name, classic: button.innerHTML };
-  });
+  const symbols = Object.keys(ICONS).map((name) => ({
+    button: toolbar.querySelector(`[data-action="${name}"]`),
+    name,
+  }));
 
   const current = () => document.body.dataset.skin;
 
@@ -35,9 +36,9 @@ const Skins = (() => {
     const skin = Object.hasOwn(SKINS, name ?? "") ? name : "zettel";
     document.body.dataset.skin = skin;
     document.body.classList.remove("tools");
-    for (const { button, name: icon, classic } of symbols) {
-      button.innerHTML = skin === "klassisch" ? classic
-        : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
+    for (const { button, name: icon } of symbols) {
+      if (!button) continue;
+      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
     }
     // Im Fokus-Skin ist die Leiste klein: Schriftart und -größe wandern ins Menü.
     if (skin === "fokus") el("menu").prepend(el("font"), el("size"));
@@ -96,6 +97,8 @@ const Skins = (() => {
     const lines = Sync.plain(note).split("\n").map((line) => line.trim()).filter(Boolean);
     preview.textContent = (note.name ? lines[0] : lines[1])?.slice(0, 80) ?? "";
     tab.replaceChildren(name, preview);
+    const chosen = Extras.getSettings().colors?.[note.id];
+    tab.classList.toggle("colored", chosen in HUES);
     tab.style.setProperty("--n", hue(note));
   }
 
@@ -104,20 +107,25 @@ const Skins = (() => {
   el("color").addEventListener("click", () => {
     const { node, openDialog, closeDialog, getSettings, saveSettings, refreshTabs } = Extras;
     const id = activeId;
-    openDialog("Farbe der Notiz", ...Object.entries(HUES).map(([value, name]) => {
-      const button = node("button", name, () => {
-        const settings = getSettings();
-        const colors = { ...settings.colors, [id]: value };
-        for (const key of Object.keys(colors)) if (!notes.some((n) => n.id === key)) delete colors[key];
-        settings.colors = colors;
-        saveSettings();
-        refreshTabs();
-        closeDialog();
-      });
-      button.className = "swatch";
-      button.style.setProperty("--n", value);
-      return button;
-    }));
+    const applyColor = (value) => {
+      const settings = getSettings();
+      const colors = { ...settings.colors };
+      if (value) colors[id] = value;
+      else delete colors[id];
+      for (const key of Object.keys(colors)) if (!notes.some((n) => n.id === key)) delete colors[key];
+      settings.colors = colors;
+      saveSettings();
+      refreshTabs();
+      closeDialog();
+    };
+    openDialog("Farbe der Notiz",
+      ...Object.entries(HUES).map(([value, name]) => {
+        const button = node("button", name, () => applyColor(value));
+        button.className = "swatch";
+        button.style.setProperty("--n", value);
+        return button;
+      }),
+      node("button", "Standardfarbe (zurücksetzen)", () => applyColor("")));
   });
 
   // ---------- Auswahl in den Einstellungen ----------

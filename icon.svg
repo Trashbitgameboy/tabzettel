@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <!-- Fenster-Hintergrund (sorgt für Kontrast auf hellen und dunklen Browser-Leisten) -->
+    <linearGradient id="bg-grad" x1="14" y1="18" x2="114" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22303A"/>
+      <stop offset="100%" stop-color="#141C22"/>
+    </linearGradient>
+
+    <!-- Dezente Titelleisten-Tönung -->
+    <linearGradient id="header-grad" x1="14" y1="18" x2="114" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+
+    <!-- Rahmen-Verlauf: klares Weiß nach kühlem Hellgrau -->
+    <linearGradient id="frame-grad" x1="14" y1="18" x2="114" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="55%" stop-color="#DCE4EC"/>
+      <stop offset="100%" stop-color="#B8C5D0"/>
+    </linearGradient>
+
+    <!-- Eselsohr / umgeknickte Notizzettel-Ecke: Hellgelb nach Orange -->
+    <linearGradient id="fold-grad" x1="82" y1="78" x2="114" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#F4A261"/>
+    </linearGradient>
+
+    <!-- Dezenter Cyan-Glow um den Rahmen -->
+    <filter id="cyan-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#56CFE1" flood-opacity="0.28"/>
+    </filter>
+
+    <!-- Dezenter warmer Glow an der umgeknickten Ecke -->
+    <filter id="fold-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#F4A261" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Clip-Path für den Fensterkörper (mit ausgesparter Ecke unten rechts) -->
+    <clipPath id="window-clip">
+      <path d="M 30 18 H 60 C 66 18 69 28 75 28 H 98 A 16 16 0 0 1 114 44 V 78 L 82 110 H 30 A 16 16 0 0 1 14 94 V 34 A 16 16 0 0 1 30 18 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Browser-Tab-Fenster (Hintergrund, Titelleiste & Rahmen) -->
+  <g id="browser-window" filter="url(#cyan-glow)">
+    <!-- Fenster-Füllung -->
+    <path
+      d="M 30 18 H 60 C 66 18 69 28 75 28 H 98 A 16 16 0 0 1 114 44 V 78 L 82 110 H 30 A 16 16 0 0 1 14 94 V 34 A 16 16 0 0 1 30 18 Z"
+      fill="url(#bg-grad)"
+    />
+
+    <!-- Titelleisten-Bereich + Trennlinie -->
+    <g id="title-bar" clip-path="url(#window-clip)">
+      <rect x="14" y="18" width="100" height="26" fill="url(#header-grad)"/>
+      <line x1="14" y1="44" x2="114" y2="44" stroke="#DCE4EC" stroke-opacity="0.28" stroke-width="2.5"/>
+    </g>
+
+    <!-- Window Controls (3 kleine Punkte oben links) -->
+    <g id="window-controls">
+      <circle cx="30" cy="31.5" r="3.5" fill="#E2E8F0"/>
+      <circle cx="42.5" cy="31.5" r="3.5" fill="#CBD5E1" fill-opacity="0.8"/>
+      <circle cx="55" cy="31.5" r="3.5" fill="#94A3B8" fill-opacity="0.7"/>
+    </g>
+
+    <!-- Äußere Kontur (unten rechts für das Eselsohr ausgespart) -->
+    <path
+      d="M 114 78 V 44 A 16 16 0 0 0 98 28 H 75 C 69 28 66 18 60 18 H 30 A 16 16 0 0 0 14 34 V 94 A 16 16 0 0 0 30 110 H 82"
+      stroke="url(#frame-grad)"
+      stroke-width="6"
+      stroke-linecap="butt"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Checklisten-Zeilen in der Mitte -->
+  <g id="checklist">
+    <!-- Zeile 1: Cyan-Haken + langer Balken -->
+    <g id="checklist-row-1">
+      <path
+        d="M 27.5 60 L 32.5 65 L 42 54.5"
+        stroke="#56CFE1"
+        stroke-width="4.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <rect x="51" y="56.5" width="47" height="6.5" rx="3.25" fill="#F1F5F9"/>
+    </g>
+
+    <!-- Zeile 2: Punkt + mittlerer Balken -->
+    <g id="checklist-row-2">
+      <circle cx="34" cy="76.5" r="3.5" fill="#CBD5E1"/>
+      <rect x="51" y="73.25" width="27" height="6.5" rx="3.25" fill="#CBD5E1"/>
+    </g>
+
+    <!-- Zeile 3: Punkt + kurzer Balken -->
+    <g id="checklist-row-3">
+      <circle cx="34" cy="93" r="3.5" fill="#94A3B8"/>
+      <rect x="51" y="89.75" width="19" height="6.5" rx="3.25" fill="#94A3B8"/>
+    </g>
+  </g>
+
+  <!-- Umgeknickte Notizzettel-Ecke (Eselsohr) unten rechts -->
+  <g id="folded-corner" filter="url(#fold-glow)">
+    <path
+      d="M 82 113 V 87 A 9 9 0 0 1 91 78 H 117 L 82 113 Z"
+      fill="url(#fold-grad)"
+    />
+    <!-- Dezente Kanten-Highlights für klare Tiefenwirkung -->
+    <path
+      d="M 82 111.5 V 87 A 9 9 0 0 1 91 78 H 115.5"
+      stroke="#FFF3C4"
+      stroke-opacity="0.7"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

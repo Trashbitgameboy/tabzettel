@@ -118,9 +118,39 @@ const Features = (() => {
         rows.push(row);
       });
     }
-    openDialog(`Offene Aufgaben (${rows.length})`, ...(rows.length ? rows : [node("p", "Nichts offen.")]));
+    const cleanup = node("button", "Erledigte in dieser Notiz entfernen", () => {
+      cleanupDoneTasks();
+      showTasks();
+    });
+    const current = active();
+    const hasDone = current && new DOMParser().parseFromString(content(current), "text/html").body.querySelector("ul.tasks > li[data-done]");
+    openDialog(
+      `Offene Aufgaben (${rows.length})`,
+      ...(hasDone ? [cleanup] : []),
+      ...(rows.length ? rows : [node("p", "Nichts offen.")]),
+    );
   }
   el("tasks").addEventListener("click", showTasks);
+
+  function cleanupDoneTasks() {
+    const note = active();
+    if (!note) return;
+    const root = document.createElement("div");
+    root.innerHTML = content(note);
+    const done = [...root.querySelectorAll("ul.tasks > li[data-done]")];
+    if (!done.length) {
+      status("Keine erledigten Aufgaben in dieser Notiz");
+      return;
+    }
+    record(note, true);
+    for (const item of done) {
+      const list = item.parentElement;
+      item.remove();
+      if (list && !list.children.length) list.remove();
+    }
+    setContent(note, Format.clean(root.innerHTML));
+    status(`${done.length} erledigte Aufgabe${done.length === 1 ? "" : "n"} entfernt`);
+  }
 
   // ---------- Ordner ----------
 
@@ -369,8 +399,148 @@ const Features = (() => {
     });
   }
 
+  // ---------- Footer-Info (Wörter, Zeichen, Geändert) ----------
+
+  let metaTimer = null;
+  function updateMeta() {
+    metaTimer ??= setTimeout(() => {
+      metaTimer = null;
+      const meta = el("meta");
+      const note = typeof active === "function" ? active() : null;
+      if (!meta || !note) return;
+      const selection = getSelection();
+      const editor = document.querySelector(".editor:not([hidden])");
+      const selected = editor && !selection.isCollapsed && editor.contains(selection.anchorNode)
+        ? selection.toString() : "";
+      const raw = selected || Sync.plain(note);
+      const trimmed = raw.trim();
+      const words = trimmed ? trimmed.split(/\s+/).length : 0;
+      const chars = raw.replace(/\r?\n/g, "").length;
+      if (selected) {
+        meta.textContent = `Markiert: ${words} Wörter · ${chars} Zeichen`;
+      } else {
+        const modified = note.updated ? ` · Geändert ${when(note.updated)}` : "";
+        meta.textContent = `${words} Wörter · ${chars} Zeichen${modified}`;
+      }
+    }, 120);
+  }
+  document.addEventListener("selectionchange", updateMeta);
+
+  // ---------- Schnellwechsler / Befehlspalette (Strg+P) ----------
+
+  function showPalette() {
+    const input = node("input");
+    input.type = "search";
+    input.placeholder = "Zu Notiz springen oder Befehl ausführen …";
+    const listBox = node("div");
+    let items = [];
+    let selectedIndex = 0;
+
+    const commands = () => [
+      ...Extras.sorted(notes).map((n) => ({
+        label: Sync.title(n),
+        hint: folderOf(n.id) ? `📁 ${folderOf(n.id)}` : "Notiz",
+        search: `${Sync.title(n)} ${folderOf(n.id)}`.toLowerCase(),
+        run: () => select(n.id),
+      })),
+      { label: "Neue Notiz", hint: "Befehl", search: "neue notiz neu anlegen", run: () => add(newNote()) },
+      { label: "Offene Aufgaben", hint: "Befehl", search: "offene aufgaben tasks todo", run: showTasks },
+      { label: "Erledigte Aufgaben entfernen", hint: "Befehl", search: "erledigte aufgaben aufräumen entfernen", run: cleanupDoneTasks },
+      { label: "In allen Notizen suchen", hint: "Strg+F", search: "suche suchen volltext", run: Extras.showSearch },
+      { label: "Verlauf dieser Notiz", hint: "Befehl", search: "verlauf history versionen", run: showHistory },
+      { label: "Sichtschutz umschalten", hint: "Alt+B", search: "sichtschutz blur privatsphäre", run: Extras.blur },
+      { label: "Drucken / Als PDF speichern", hint: "Befehl", search: "drucken pdf export", run: () => window.print() },
+      { label: "Tastaturkürzel anzeigen", hint: "F1", search: "tastaturkürzel hilfe shortcuts", run: showShortcuts },
+      { label: "Einstellungen & Auto-Backup", hint: "Befehl", search: "einstellungen settings backup drive sync", run: Extras.openSettings },
+    ];
+
+    const render = () => {
+      const q = input.value.trim().toLowerCase();
+      items = commands().filter((item) => !q || item.search.includes(q)).slice(0, 15);
+      selectedIndex = Math.min(selectedIndex, Math.max(0, items.length - 1));
+      listBox.replaceChildren(...items.map((item, idx) => {
+        const btn = node("button", "", () => {
+          closeDialog();
+          item.run();
+        });
+        btn.className = `palette-item${idx === selectedIndex ? " selected" : ""}`;
+        btn.append(node("span", item.label), node("small", item.hint));
+        return btn;
+      }));
+      if (!items.length) listBox.append(node("p", "Kein Treffer."));
+    };
+
+    input.addEventListener("input", () => {
+      selectedIndex = 0;
+      render();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault();
+        selectedIndex = (selectedIndex + 1) % items.length;
+        render();
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault();
+        selectedIndex = (selectedIndex - 1 + items.length) % items.length;
+        render();
+      } else if (e.key === "Enter" && items[selectedIndex]) {
+        e.preventDefault();
+        closeDialog();
+        items[selectedIndex].run();
+      }
+    });
+
+    render();
+    openDialog("Schnellwechsler", input, listBox);
+    input.focus();
+  }
+
+  // ---------- Tastaturkürzel-Übersicht & Drucken ----------
+
+  function showShortcuts() {
+    const entries = [
+      ["Strg + P", "Schnellwechsler & Befehlspalette"],
+      ["Strg + F", "In allen Notizen suchen"],
+      ["Strg + K", "Link einfügen oder ändern"],
+      ["Strg + Klick", "Link oder [[Notizname]] öffnen"],
+      ["Alt + S", "Seitenleiste ein-/ausklappen"],
+      ["Alt + B", "Sichtschutz (Blur) umschalten"],
+      ["Alt + ↑ / ↓", "Aktive Notiz in der Seitenleiste verschieben"],
+      ["Alt + Umschalt + N", "Schnellnotiz-Popup am Browser-Symbol"],
+      ["Strg + Enter", "Code-Block verlassen"],
+      ["F1", "Diese Übersicht öffnen"],
+      ["# / ## / ### + Leer", "Überschriften 1–3"],
+      ["- / 1. / [] + Leer", "Liste, Nummerierung oder Checkliste"],
+      ["> + Leer / --- + Leer", "Blockzitat oder Trennlinie"],
+      ["`Text` / ``` + Leer", "Inline-Code oder Code-Block"],
+      [":heute: :zeit: :jetzt:", "Aktuelles Datum / Uhrzeit einfügen"],
+      ["[[Notizname]]", "Querverweis auf eine andere Notiz"],
+    ];
+    const grid = node("div");
+    grid.className = "shortcuts-grid";
+    for (const [key, desc] of entries) {
+      grid.append(node("kbd", key), node("span", desc));
+    }
+    openDialog("Tastatur- & Schreibkürzel", grid);
+  }
+
+  el("shortcuts")?.addEventListener("click", showShortcuts);
+  el("print")?.addEventListener("click", () => window.print());
+
+  addEventListener("keydown", (e) => {
+    if (el("dialog").open) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyP") {
+      e.preventDefault();
+      showPalette();
+    } else if (e.key === "F1") {
+      e.preventDefault();
+      showShortcuts();
+    }
+  });
+
   function start() {
     inbox();
+    updateMeta();
     document.addEventListener("visibilitychange", inbox);
     if (inExtension) {
       chrome.storage.onChanged.addListener((changes, area) => {
@@ -379,5 +549,5 @@ const Features = (() => {
     }
   }
 
-  return { record, countTasks, group, table, folderOf, start };
+  return { record, countTasks, group, table, folderOf, start, updateMeta, showPalette, showShortcuts, cleanupDoneTasks };
 })();

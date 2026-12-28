@@ -37,7 +37,7 @@ const Extras = (() => {
 
   // ---------- Reihenfolge, Anheften, Einstellungen (werden synchronisiert) ----------
 
-  let settings = { order: [], pinned: [], folders: {}, colors: {}, ticketUrl: "" };
+  let settings = { order: [], pinned: [], folders: {}, colors: {} };
 
   async function loadSettings() {
     try {
@@ -147,26 +147,74 @@ const Extras = (() => {
     refreshTabs();
   });
 
-  el("settings").addEventListener("click", () => {
-    const label = node("label", "Adresse des Ticketsystems. {nr} steht für die ganze Nummer (TT-70003), {zahl} nur für die Ziffern.");
-    const input = node("input");
-    input.type = "url";
-    input.placeholder = "https://tickets.example.com/{nr}";
-    input.value = settings.ticketUrl;
-    label.append(input);
-    const hint = node("p", "Strg+Klick auf einen Link oder eine Ticketnummer öffnet ihn.");
-    const save = node("button", "Speichern", () => {
-      const value = input.value.trim();
-      if (value && !/^https?:\/\/.*\{(nr|zahl)\}/.test(value)) {
-        hint.textContent = "Die Adresse muss mit http(s):// beginnen und {nr} oder {zahl} enthalten.";
+  // ---------- Rechtschreibprüfung (je Gerät) ----------
+
+  const SPELL_KEY = "blatt.spellcheck";
+  const getSpellcheck = () => {
+    try { return localStorage.getItem(SPELL_KEY) === "1"; } catch { return false; }
+  };
+  function setSpellcheck(on) {
+    try { localStorage.setItem(SPELL_KEY, on ? "1" : ""); } catch {}
+    for (const editor of document.querySelectorAll(".editor")) editor.spellcheck = on;
+  }
+
+  // ---------- Sync-Speicher-Anzeige ----------
+
+  const SYNC_LIMIT = 102400; // chrome.storage.sync QUOTA_BYTES (100 KB)
+
+  async function syncBytes() {
+    if (!inExtension || !chrome.storage.sync?.getBytesInUse) return null;
+    try { return await chrome.storage.sync.getBytesInUse(null); } catch { return null; }
+  }
+
+  function syncMeter() {
+    const box = node("div");
+    box.className = "sync-meter";
+    const text = node("span", "Sync-Speicher wird geprüft …");
+    const bar = node("div");
+    bar.className = "sync-bar";
+    const fill = node("div");
+    fill.className = "sync-fill";
+    bar.append(fill);
+    box.append(text, bar);
+    syncBytes().then((bytes) => {
+      if (bytes === null) {
+        text.textContent = "Browser-Sync ist nur in der installierten Erweiterung aktiv.";
+        bar.hidden = true;
         return;
       }
-      settings.ticketUrl = value;
-      saveSettings();
-      dialog.close();
+      const kb = (bytes / 1024).toFixed(1).replace(".", ",");
+      const pct = Math.min(100, Math.round((bytes / SYNC_LIMIT) * 100));
+      text.textContent = `Browser-Sync: ${kb} / 100 KB (${pct} %)`;
+      fill.style.width = `${pct}%`;
+      if (pct >= 95) fill.classList.add("full");
+      else if (pct >= 80) fill.classList.add("warn");
     });
-    openDialog("Einstellungen", node("strong", "Skin"), Skins.fields(), node("strong", "Ticketsystem"), label, hint, save);
-  });
+    return box;
+  }
+
+  function openSettings() {
+    const spellRow = node("label");
+    spellRow.className = "check-row";
+    const spellBox = node("input");
+    spellBox.type = "checkbox";
+    spellBox.checked = getSpellcheck();
+    spellBox.addEventListener("change", () => setSpellcheck(spellBox.checked));
+    spellRow.append(spellBox, document.createTextNode("Rechtschreibprüfung im Editor aktivieren (je Gerät)"));
+
+    openDialog(
+      "Einstellungen",
+      node("strong", "Skin"),
+      Skins.fields(),
+      node("strong", "Editor"),
+      spellRow,
+      node("strong", "Auto-Backup (Drive / Cloud-Ordner)"),
+      Backup.panel(openSettings),
+      node("strong", "Sync-Speicher"),
+      syncMeter(),
+    );
+  }
+  el("settings").addEventListener("click", openSettings);
 
   // ---------- Papierkorb (30 Tage, je Gerät) ----------
 
@@ -341,14 +389,16 @@ const Extras = (() => {
     });
   });
 
-  // ---------- Links und Ticketnummern: Strg+Klick ----------
+  // ---------- Links und Notiz-Querverweise ([[Notiz]]): Strg+Klick ----------
 
-  const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:)]|\b[A-Z]{2,5}[- ]?\d{4,}\b/g;
+  const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:)]/g;
+  const WIKILINK = /\[\[([^\]\n]+)\]\]/g;
 
   function mark() {
     if (!window.Highlight || !CSS.highlights) return;
     const editor = document.querySelector(".editor:not([hidden])");
     const ranges = [];
+    const wikiRanges = [];
     for (const part of editor ? textNodes(editor) : []) {
       for (const match of part.data.matchAll(LINK)) {
         const range = new Range();
@@ -356,18 +406,30 @@ const Extras = (() => {
         range.setEnd(part, match.index + match[0].length);
         ranges.push(range);
       }
+      for (const match of part.data.matchAll(WIKILINK)) {
+        const range = new Range();
+        range.setStart(part, match.index);
+        range.setEnd(part, match.index + match[0].length);
+        wikiRanges.push(range);
+      }
     }
     CSS.highlights.set("link", new Highlight(...ranges));
+    CSS.highlights.set("wikilink", new Highlight(...wikiRanges));
   }
   new MutationObserver(mark).observe(el("editors"),
     { subtree: true, childList: true, characterData: true, attributeFilter: ["hidden"] });
 
-  function address(found) {
-    if (/^https?:/.test(found)) return found;
-    if (!settings.ticketUrl) return null;
-    return settings.ticketUrl
-      .replace("{nr}", encodeURIComponent(found))
-      .replace("{zahl}", found.match(/\d+/)[0]);
+  function openWikiNote(targetName) {
+    const needle = targetName.trim().toLowerCase();
+    if (!needle) return;
+    const found = notes.find((n) => Sync.title(n).toLowerCase() === needle || n.name.toLowerCase() === needle);
+    if (found) {
+      select(found.id);
+      status(`Geöffnet: ${Sync.title(found)}`);
+    } else {
+      add(newNote("", targetName.trim()));
+      status(`Neue Notiz angelegt: ${targetName.trim()}`);
+    }
   }
 
   el("editors").addEventListener("click", (e) => {
@@ -381,13 +443,18 @@ const Extras = (() => {
     const caret = document.caretRangeFromPoint(e.clientX, e.clientY);
     const part = caret?.startContainer;
     if (part?.nodeType !== Node.TEXT_NODE) return;
+    const wiki = [...part.data.matchAll(WIKILINK)]
+      .find((m) => caret.startOffset >= m.index && caret.startOffset <= m.index + m[0].length);
+    if (wiki) {
+      e.preventDefault();
+      openWikiNote(wiki[1]);
+      return;
+    }
     const match = [...part.data.matchAll(LINK)]
       .find((m) => caret.startOffset >= m.index && caret.startOffset <= m.index + m[0].length);
     if (!match) return;
     e.preventDefault();
-    const url = address(match[0]);
-    if (url) window.open(url, "_blank", "noopener");
-    else status("Für Ticketnummern erst unter „Einstellungen“ die Adresse eintragen");
+    window.open(match[0], "_blank", "noopener");
   });
 
   // ---------- Links mit eigenem Text (Knopf oder Strg+K) ----------
@@ -433,7 +500,7 @@ const Extras = (() => {
       wrapper.append(input);
       return [wrapper, input];
     };
-    const [textLabel, text] = field("Text", existing?.textContent ?? range.toString(), "z. B. Ticketsystem");
+    const [textLabel, text] = field("Text", existing?.textContent ?? range.toString(), "z. B. Dokumentation");
     const [urlLabel, url] = field("Adresse", existing?.getAttribute("href") ?? "", "https://…");
     const hint = node("p", existing ? "Leere Adresse entfernt den Link." : "Strg+Klick öffnet den Link.");
     const apply = () => {
@@ -484,10 +551,16 @@ const Extras = (() => {
   // ---------- Alles sichern und wiederherstellen ----------
 
   function backupData() {
+    const list = sorted(notes);
     return {
-      blatt: 1,
-      ticketUrl: settings.ticketUrl,
-      notes: sorted(notes).map((n) => ({ name: n.name, html: content(n) })),
+      blatt: 2,
+      notes: list.map((n) => ({
+        name: n.name,
+        html: content(n),
+        pinned: settings.pinned.includes(n.id) || undefined,
+        folder: settings.folders?.[n.id] || undefined,
+        color: settings.colors?.[n.id] || undefined,
+      })),
     };
   }
 
@@ -500,26 +573,49 @@ const Extras = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  // Liest eine Sicherung ein; schon Vorhandenes wird übersprungen.
+  // Liest eine Sicherung ein (v1 und v2); schon Vorhandenes wird übersprungen.
   function restore(json) {
     let data;
     try { data = JSON.parse(json); } catch {}
-    if (data?.blatt !== 1 || !Array.isArray(data.notes)) {
+    if (![1, 2].includes(data?.blatt) || !Array.isArray(data.notes)) {
       status("Das ist keine Tabzettel-Sicherung");
       return;
     }
     let count = 0;
+    let settingsChanged = false;
+    const restoredOrder = [];
     for (const entry of data.notes) {
       const html = Format.clean(String(entry.html ?? ""));
       const name = String(entry.name ?? "");
       if (!html && !name) continue;
-      if (notes.some((n) => n.name === name && content(n) === html)) continue;
-      add(newNote(html, name));
-      count++;
+      let target = notes.find((n) => n.name === name && content(n) === html);
+      if (!target) {
+        target = newNote(html, name);
+        add(target);
+        count++;
+      }
+      restoredOrder.push(target.id);
+      if (entry.pinned && !settings.pinned.includes(target.id)) {
+        settings.pinned = [...settings.pinned, target.id];
+        settingsChanged = true;
+      }
+      if (entry.folder && !settings.folders?.[target.id]) {
+        settings.folders = { ...settings.folders, [target.id]: String(entry.folder).slice(0, 40) };
+        settingsChanged = true;
+      }
+      if (entry.color && !settings.colors?.[target.id]) {
+        settings.colors = { ...settings.colors, [target.id]: String(entry.color) };
+        settingsChanged = true;
+      }
     }
-    if (!settings.ticketUrl && /^https?:\/\//.test(data.ticketUrl ?? "")) {
-      settings.ticketUrl = data.ticketUrl;
+    if (count && restoredOrder.length) {
+      const known = new Set(settings.order);
+      settings.order = [...settings.order, ...restoredOrder.filter((id) => !known.has(id))];
+      settingsChanged = true;
+    }
+    if (settingsChanged) {
       saveSettings();
+      refreshTabs();
     }
     status(`${count} Notizen wiederhergestellt`);
   }
@@ -532,7 +628,7 @@ const Extras = (() => {
     if (e.altKey && !e.ctrlKey && e.code === "KeyB") {
       e.preventDefault();
       blur();
-    } else if (e.ctrlKey && e.shiftKey && e.code === "KeyF") {
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyF") {
       e.preventDefault();
       showSearch();
     }
@@ -580,5 +676,5 @@ const Extras = (() => {
     });
   }
 
-  return { node, openDialog, closeDialog: () => dialog.close(), getSettings: () => settings, saveSettings, refreshTabs, link, sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData };
+  return { node, openDialog, closeDialog: () => dialog.close(), getSettings: () => settings, saveSettings, refreshTabs, link, sorted, decorate, updatePin, toTrash, restore, loadSettings, backupData, getSpellcheck, syncBytes, openSettings, showSearch, blur };
 })();

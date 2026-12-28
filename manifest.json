@@ -5,7 +5,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtmq7ZUIPY4uE/+MYI+8Qiy1OL4O7xiw8v3bfO0uusBTtPpKbFx+7xs1BwUItMq2Iwgjj9gM3Ydyf4odtmcBo6KUnN2A9VMME29zE5dgccZcfiuQFdp+WERMS5B08kxt2NNqFOAAh2+7WLcrh2JnTbO3nFDnbEVzEVi02iwnh27uAECTlTmZkxJUa3mcieQtvcNPEN9J1i2+STVrX46b0+dgqVIsvk3LAlRQi4Me+p84U4Cn01Ju1/0yuZ7IGWX1z1FqM3E0oYDFsNivL+hq6CcXMuBw2HZMUmdFqUwa8KhAIuq9/CuLftSZAOQL7Kgrf/HXHjp4W8PbCrBdgrDmc9QIDAQAB",
   "description": "Ein schlichter Notizzettel im neuen Tab.",
   "chrome_url_overrides": { "newtab": "newtab.html" },
-  "permissions": ["storage", "alarms", "notifications"],
+  "permissions": ["storage", "alarms", "notifications", "contextMenus", "downloads"],
   "background": { "service_worker": "background.js" },
   "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon.png" },
   "action": { "default_icon": { "16": "icon-16.png", "32": "icon-32.png" }, "default_title": "Schnellnotiz", "default_popup": "popup.html" },

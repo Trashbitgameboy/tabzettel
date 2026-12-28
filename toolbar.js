@@ -24,6 +24,29 @@
     run("formatBlock", closest(tag) ? "div" : tag);
   }
 
+  function quote() {
+    run("formatBlock", closest("blockquote") ? "div" : "blockquote");
+  }
+
+  function divider() {
+    run("insertHTML", "<hr><div><br></div>");
+  }
+
+  function inlineCode() {
+    const existing = closest("code");
+    const selection = getSelection();
+    if (existing) {
+      const range = document.createRange();
+      range.selectNode(existing);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      run("insertText", existing.textContent);
+      return;
+    }
+    if (selection.isCollapsed) return;
+    run("insertHTML", `<code>${Format.escape(selection.toString())}</code>`);
+  }
+
   const BLOCK = /^(DIV|P|H[1-3]|UL|OL|LI)$/;
 
   // Zerlegt Blöcke in Zeilen (als HTML), Fettes und Links bleiben erhalten.
@@ -179,6 +202,9 @@
     table: () => Features.table(),
     link: () => Extras.link(),
     code,
+    inlineCode,
+    quote,
+    divider,
     undo: () => run("undo"),
     redo: () => run("redo"),
     bold: () => run("bold"),
@@ -201,7 +227,8 @@
       run("removeFormat");
       if (closest("ul")) run("insertUnorderedList");
       if (closest("ol")) run("insertOrderedList");
-      if (closest("h1, h2, h3")) run("formatBlock", "div");
+      if (closest("h1, h2, h3, blockquote")) run("formatBlock", "div");
+      if (closest("code")) inlineCode();
     },
   };
 
@@ -239,10 +266,11 @@
   });
   document.addEventListener("selectionchange", update);
 
-  // "``` " beginnt einen Code-Block.
+  // "``` " beginnt einen Code-Block, "> " ein Zitat, "--- " eine Trennlinie.
   // "# ", "## ", "- ", "1. ", "[] " am Zeilenanfang
   const shortcuts = { "#": actions.h1, "##": actions.h2, "###": actions.h3, "-": actions.bullets,
-    "*": actions.bullets, "1.": actions.numbers, "[]": actions.tasks, "```": actions.code };
+    "*": actions.bullets, "1.": actions.numbers, "[]": actions.tasks, "```": actions.code,
+    ">": actions.quote, "---": actions.divider };
   const main = document.getElementById("editors");
   main.addEventListener("keydown", (e) => {
     if (e.key !== " " || !getSelection().isCollapsed || closest("li, h1, h2, h3, pre, td")) return;
@@ -278,9 +306,22 @@
     item.toggleAttribute("data-done");
     changed();
   });
-  // Eine neue, leere Zeile ist noch nicht erledigt.
-  main.addEventListener("input", () => {
+  // Eine neue, leere Zeile ist noch nicht erledigt; `text` wird zu Inline-Code.
+  main.addEventListener("input", (e) => {
     const item = closest("ul.tasks > li");
     if (item && !item.textContent) item.removeAttribute("data-done");
+    if (e.inputType === "insertText" && e.data === "`" && !closest("pre, code")) {
+      const selection = getSelection();
+      const part = selection.anchorNode;
+      if (part?.nodeType !== Node.TEXT_NODE) return;
+      const end = selection.anchorOffset;
+      const match = part.data.slice(0, end).match(/(^|[^`])`([^`\n]+)`$/);
+      if (!match) return;
+      const len = match[2].length + 2;
+      setTimeout(() => {
+        selection.setBaseAndExtent(part, end - len, part, end);
+        run("insertHTML", `<code>${Format.escape(match[2])}</code>\u200B`);
+      });
+    }
   });
 })();

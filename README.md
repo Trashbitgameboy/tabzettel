@@ -1,3 +1,5 @@
+![Tabzettel Banner](.github/banner.jpg)
+
 # Tabzettel
 
 Ein schlichter Notizzettel im neuen Tab. Keine Konten, keine Netzwerkzugriffe.
@@ -17,6 +19,17 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Tabzettel auf **Neu 
 
 ## Funktionen (0.13.0)
 
+- Auto-Backup in einen lokalen Cloud-/Drive-Ordner (Google Drive, OneDrive, iCloud, Dropbox) via File System Access API – ohne Konto oder Netzwerkzugriff
+- Vollständige JSON-Sicherung inkl. Ordner, angehefteter Notizen, Reihenfolge und Zettel-Farben
+- Schnellwechsler & Befehlspalette (`Strg+P`) für Notizen, Ordner und Aktionen
+- Rechtsklick-Kontextmenü im Browser („In Tabzettel speichern“) sendet markierten Text inkl. Quell-URL in die *Schnellnotizen*
+- Notiz-Querverweise über `[[Notizname]]` (Strg+Klick springt zur Notiz oder legt sie neu an)
+- Inline-Code (`` `Text` ``), Blockzitate (`> `) und Trennlinien (`--- `) inkl. Markdown-Import/-Export
+- Sync-Speicher-Füllstandsanzeige in den Einstellungen (mit Warnung ab 85 %)
+- Rechtschreibprüfung im Editor unter Einstellungen umschaltbar (je Gerät)
+- Erledigte Aufgaben einer Notiz mit einem Klick entfernen
+- Tastaturkürzel-Übersicht (`F1` oder im Menü ⋯) und saubere Druck-/PDF-Ansicht
+- Wort-, Zeichen- und Änderungsanzeige im Footer (inkl. Markierungszähler)
 - Anzahl der offenen Aufgaben im Titel des Browser-Tabs, z. B. „(3) Tabzettel“
 - Markierten Abschnitt mit ☑ in eine einzige Aufgabe zum Abhaken umwandeln
 - Vier Skins unter Einstellungen: Klassisch, Schwebend, Zettel, Fokus (je Gerät)
@@ -35,9 +48,9 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Tabzettel auf **Neu 
 - Code-Blöcke mit erkannter Sprache und Syntaxfarben (Knopf `</>`, ``` ` ```, Strg+Enter verlässt den Block)
 - Hinweis mit Knopf, wenn eine neue Version im Ordner liegt
 - Notizen in einer Seitenleiste links, ein- und ausklappbar (Alt+S)
-- Suche über alle Reiter (Strg+Umschalt+F)
+- Suche über alle Reiter (Strg+F)
 - Papierkorb: 30 Tage wiederherstellbar, je Gerät
-- Strg+Klick öffnet Links und Ticketnummern (Adresse unter Einstellungen)
+- Strg+Klick öffnet Links
 - Kürzel `:heute:`, `:zeit:`, `:jetzt:`
 - Vorlagen, auch eigene (Reiter `Vorlage: Name`)
 - Notizen in der Seitenleiste per Ziehen oder Alt+Pfeil hoch/runter verschieben, oder anheften

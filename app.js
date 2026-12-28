@@ -105,6 +105,7 @@ function status(message) {
 
 async function saveLocal() {
   Features.countTasks();
+  Features.updateMeta();
   try {
     await store.save(notes, deleted);
     status("Gespeichert");
@@ -116,6 +117,7 @@ async function saveLocal() {
 function save() {
   saveLocal();
   scheduleSync();
+  Backup.schedule();
 }
 
 let syncTimer = null;
@@ -149,6 +151,10 @@ function sync() {
       // Erst entfernen, damit Platz frei wird.
       if (stale.length) await chrome.storage.sync.remove(stale);
       if (Object.keys(changed).length) await chrome.storage.sync.set(changed);
+      const bytes = await Extras.syncBytes();
+      if (bytes !== null && bytes >= 87040) {
+        status(`Sync-Speicher fast voll (${Math.round((bytes / 102400) * 100)} %) – siehe Einstellungen`);
+      }
     } catch (error) {
       status(/quota|MAX_/i.test(error?.message)
         ? "Gespeichert, aber NICHT synchronisiert – Sync-Speicher voll oder zu viele Änderungen"
@@ -209,7 +215,7 @@ function editorFor(note) {
     editor.setAttribute("role", "textbox");
     editor.setAttribute("aria-multiline", "true");
     editor.setAttribute("aria-label", "Notiz");
-    editor.spellcheck = false;
+    editor.spellcheck = Extras.getSpellcheck();
     show(editor, note);
     editor.addEventListener("input", () => {
       const current = notes.find((n) => n.id === note.id);
@@ -235,6 +241,7 @@ function select(id) {
   try { localStorage.setItem(ACTIVE_KEY, id); } catch {}
   const editor = markActive();
   Extras.updatePin();
+  Features.updateMeta();
   editor.focus();
 }
 
@@ -376,6 +383,7 @@ if (window.self !== window.top) $("export").hidden = true;
   for (const button of document.querySelectorAll("button")) button.disabled = false;
   await saveLocal();
   await Extras.loadSettings();
+  await Backup.init();
   store.watch((other) => { if (apply(other)) saveLocal(); }, sync);
   await sync();
   Features.start();

@@ -6,7 +6,7 @@
 
 body { --skin-font: Consolas; }
 #tabs b { font-weight: inherit; }
-#tabs small, #color, #tools { display: none; }
+#tabs small, #tools { display: none; }
 
 /* ---------- Gemeinsames der drei neuen Skins ---------- */
 
@@ -20,7 +20,7 @@ body:not([data-skin="klassisch"], .popup) {
   & #new { border-radius: 10px; white-space: nowrap; }
   & #tabs button, & #tabs input { padding: 8px 10px; border-radius: 10px; }
   & #tabs b { font-weight: 500; }
-  & #tabs button.folder { color: var(--muted); font-weight: 500; font-size: 13px; }
+  & #tabs button.folder { color: var(--folder); font-weight: 600; font-size: 13px; }
 
   & #page { position: relative; overflow: hidden; }
   & #toolbar { font-family: inherit; font-size: 15px; font-weight: 600; color: var(--muted); }
@@ -36,6 +36,8 @@ body:not([data-skin="klassisch"], .popup) {
   & .editor h1 { font-size: 1.95em; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
   & .editor h2 { font-size: 1.25em; font-weight: 600; }
   & .editor a { color: var(--accent); }
+  & .editor code { background: var(--code); border-radius: 5px; }
+  & .editor blockquote { border-left-color: var(--accent); }
   & .editor pre { background: var(--code); border-radius: 12px; }
   & .editor ul.tasks { padding-left: 32px; }
   & .editor ul.tasks > li { padding: 3px 0; }
