@@ -15,7 +15,7 @@ Nach einer Änderung am Code: auf der Erweiterungsseite bei Tabzettel auf **Neu 
 
 `newtab.html` direkt im Browser öffnen. Die Demo speichert getrennt von der Erweiterung.
 
-## Funktionen (0.12.0)
+## Funktionen (0.12.1)
 
 - Markierten Abschnitt mit ☑ in eine einzige Aufgabe zum Abhaken umwandeln
 - Vier Skins unter Einstellungen: Klassisch, Schwebend, Zettel, Fokus (je Gerät)
