@@ -1,15 +1,20 @@
 name: Release
 
-# Legt zu jedem Versions-Tag (v1.2.3) ein GitHub-Release mit ZIP an.
-# Von Hand startbar für Tags, die es schon gibt.
+# Legt zu jeder Version ein GitHub-Release mit ZIP an, falls es noch keins gibt.
+# Startet bei einem Versions-Tag (v1.2.3), bei neuen Release-Notizen auf main
+# (dann gilt die Version aus manifest.json) oder von Hand.
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    paths: [".github/release-notes/**", ".github/workflows/release.yml"]
   workflow_dispatch:
     inputs:
       tag:
         description: "Vorhandener Tag, z. B. v0.13.0"
         required: true
+
+concurrency: release
 
 permissions:
   contents: write
@@ -19,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,9 +32,14 @@ jobs:
       - name: Version prüfen, ZIP bauen, Release anlegen
         run: |
           set -euo pipefail
+          TAG="${TAG:-v$(jq -r .version manifest.json)}"
           version="${TAG#v}"
           git rev-parse --verify "refs/tags/$TAG" > /dev/null
           test "$(git show "refs/tags/$TAG:manifest.json" | jq -r .version)" = "$version"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG gibt es schon."
+            exit 0
+          fi
           zip="tabzettel-$version.zip"
           git archive --format=zip --prefix=tabzettel/ -o "$zip" "refs/tags/$TAG"
           notes=".github/release-notes/$TAG.md"
