@@ -91,6 +91,9 @@ const Format = (() => {
       } else if ((m = line.match(/^\s*\d+\. (.*)$/))) {
         open("ol");
         html += `<li>${inline(m[1])}</li>`;
+      } else if (list && /^ {2}/.test(line)) {
+        // Eingerückt: weitere Zeile desselben Listenpunkts
+        html = `${html.slice(0, -"</li>".length)}<br>${inline(line.slice(2))}</li>`;
       } else {
         open("");
         if ((m = line.match(/^(#{1,3}) (.*)$/))) html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
@@ -116,7 +119,7 @@ const Format = (() => {
         const line = (cells) => `| ${cells.join(" | ")} |`;
         return `\n${[line(rows[0]), line(rows[0].map(() => "---")), ...rows.slice(1).map(line)].join("\n")}\n`;
       }
-      if (tag === "BR") return node.nextSibling ? "\n" : "";
+      if (tag === "BR") return !node.nextSibling ? "" : node.closest("li") ? "\n  " : "\n";
       if (tag === "PRE") {
         const { text } = Code.read(node);
         return `\n\`\`\`${Code.detect(text).language ?? ""}\n${text.replace(/\n$/, "")}\n\`\`\`\n`;

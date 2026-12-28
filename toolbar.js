@@ -24,12 +24,125 @@
     run("formatBlock", closest(tag) ? "div" : tag);
   }
 
+  const BLOCK = /^(DIV|P|H[1-3]|UL|OL|LI)$/;
+
+  // Zerlegt Blöcke in Zeilen (als HTML), Fettes und Links bleiben erhalten.
+  function linesOf(nodes) {
+    const lines = [];
+    let line = "";
+    const end = () => {
+      lines.push(line);
+      line = "";
+    };
+    (function walk(list) {
+      for (const node of list) {
+        if (node.nodeName === "BR") end();
+        else if (BLOCK.test(node.nodeName)) {
+          if (line) end();
+          walk(node.childNodes);
+          if (line) end();
+        } else line += node.outerHTML ?? Format.escape(node.textContent);
+      }
+    })(nodes);
+    if (line) end();
+    return lines;
+  }
+
+  // Ersetzt ganze Blöcke, Strg+Z macht es rückgängig. Die Markierung bleibt innerhalb der Blöcke,
+  // sonst zieht der Browser die folgende Zeile mit hinein.
+  function replaceBlocks(first, last, html) {
+    const all = document.createRange();
+    all.setStart(first, 0);
+    all.setEnd(last, last.nodeType === Node.TEXT_NODE ? last.length : last.childNodes.length);
+    getSelection().removeAllRanges();
+    getSelection().addRange(all);
+    if (/^H[1-3]$/.test(first.nodeName)) run("formatBlock", "div");
+    run("insertHTML", html);
+    dropStyles();
+  }
+
+  // Der Browser schreibt beim Umbauen Farben und Größen fest in den Text; gespeichert werden sie nie.
+  const dropStyles = () => {
+    for (const element of editor().querySelectorAll("[style]")) element.removeAttribute("style");
+  };
+
+  // Aufgaben wieder zu Text machen: einzeln mit der Schreibmarke darin,
+  // eine Markierung über mehrere Zeilen würde der Browser in Listenpunkte zerlegen.
+  function tasksToText(list) {
+    const selection = getSelection();
+    const range = selection.getRangeAt(0);
+    const chosen = [...list.children].filter((item) => range.intersectsNode(item));
+    const textsIn = (root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const found = [];
+      while (walker.nextNode()) found.push(walker.currentNode);
+      return found;
+    };
+    const texts = chosen.flatMap(textsIn);
+    if (selection.isCollapsed || !texts.length) return run("insertUnorderedList");
+    const from = textsIn(editor()).indexOf(texts[0]);
+    for (const item of chosen) {
+      if (!item.isConnected) continue;
+      selection.collapse(item, 0);
+      run("insertUnorderedList");
+    }
+    // Markiert lassen: ein weiterer Klick macht wieder eine Aufgabe daraus.
+    const [first, last] = [from, from + texts.length - 1].map((i) => textsIn(editor())[i]);
+    if (first && last) selection.setBaseAndExtent(first, 0, last, last.length);
+    dropStyles();
+  }
+
+  // Macht aus allen markierten Zeilen eine einzige Aufgabe; false, wenn das nicht geht.
+  function sectionToTask() {
+    let root = editor();
+    const range = getSelection().getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return false;
+    // Der Browser verschachtelt Zeilen manchmal in einem weiteren Block.
+    let inner;
+    while ((inner = [...root.children].find((node) => node.nodeName === "DIV"
+      && node.contains(range.commonAncestorContainer)
+      && [...node.children].some((child) => BLOCK.test(child.nodeName) || (child.nodeName === "BR" && child.nextSibling))))) root = inner;
+    const touched = [...root.childNodes].filter((node) => {
+      if (!range.intersectsNode(node)) return false;
+      // Ein Dreifachklick reicht bis an den Anfang der nächsten Zeile, die nicht gemeint ist.
+      const rest = document.createRange();
+      rest.selectNodeContents(node);
+      if (range.comparePoint(node, 0) >= 0 && node.contains(range.endContainer)) {
+        rest.setEnd(range.endContainer, range.endOffset);
+        return rest.toString() !== "";
+      }
+      return true;
+    });
+    if (!touched.length) return false;
+    let first = touched[0];
+    let last = touched.at(-1);
+    while (first !== last && first.nodeName === "BR") first = first.nextSibling;
+    while (first !== last && last.nodeName === "BR") last = last.previousSibling;
+    // Text ohne eigenen Block: bis zum Zeilenanfang und Zeilenende erweitern
+    const inline = (node) => node && node.nodeName !== "BR" && !/^(PRE|TABLE)$/.test(node.nodeName) && !BLOCK.test(node.nodeName);
+    while (inline(first) && inline(first.previousSibling)) first = first.previousSibling;
+    while (inline(last) && inline(last.nextSibling)) last = last.nextSibling;
+    const nodes = [];
+    for (let node = first; node; node = node === last ? null : node.nextSibling) nodes.push(node);
+    if (nodes.some((node) => /^(PRE|TABLE)$/.test(node.nodeName) || node.querySelector?.("pre, table"))) return false;
+
+    const blank = (html) => !html.replace(/<[^>]+>|&nbsp;|\s/g, "");
+    const lines = linesOf(nodes);
+    while (lines.length && blank(lines[0])) lines.shift();
+    while (lines.length && blank(lines.at(-1))) lines.pop();
+    if (!lines.length) return false;
+
+    replaceBlocks(first, last, `<ul class="tasks"><li>${lines.join("<br>")}</li></ul>`);
+    return true;
+  }
+
   function taskList() {
     const list = closest("ul");
     if (list?.className === "tasks") {
-      run("insertUnorderedList");
+      tasksToText(list);
       return;
     }
+    if (!getSelection().isCollapsed && sectionToTask()) return;
     if (!list) run("insertUnorderedList");
     closest("ul")?.classList.add("tasks");
     changed();

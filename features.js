@@ -95,7 +95,7 @@ const Features = (() => {
           showTasks();
         });
         check.setAttribute("aria-label", "Abhaken");
-        const open = node("button", `${item.textContent} · ${Sync.title(note)}`, () => {
+        const open = node("button", `${Format.toText(item.innerHTML).trim().replace(/\s+/g, " ")} · ${Sync.title(note)}`, () => {
           closeDialog();
           select(note.id);
         });
