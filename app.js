@@ -104,6 +104,7 @@ function status(message) {
 }
 
 async function saveLocal() {
+  Features.countTasks();
   try {
     await store.save(notes, deleted);
     status("Gespeichert");

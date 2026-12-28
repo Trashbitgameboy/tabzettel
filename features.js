@@ -75,6 +75,21 @@ const Features = (() => {
 
   const openItems = (root) => [...root.querySelectorAll("ul.tasks > li:not([data-done])")];
 
+  // Zahl der offenen Aufgaben aller Notizen im Titel des Browser-Tabs
+  let counting = null;
+  function countTasks() {
+    counting ??= setTimeout(() => {
+      counting = null;
+      let open = 0;
+      for (const note of notes) {
+        if (!note.html || !note.text.includes("tasks")) continue;
+        const root = new DOMParser().parseFromString(note.text, "text/html").body;
+        open += openItems(root).filter((item) => item.textContent.trim()).length;
+      }
+      document.title = open ? `(${open}) Tabzettel` : "Tabzettel";
+    }, 150);
+  }
+
   function showTasks() {
     const rows = [];
     for (const note of Extras.sorted(notes)) {
@@ -364,5 +379,5 @@ const Features = (() => {
     }
   }
 
-  return { record, group, table, folderOf, start };
+  return { record, countTasks, group, table, folderOf, start };
 })();
